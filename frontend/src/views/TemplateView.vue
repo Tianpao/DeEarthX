@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue';
 import { message } from 'ant-design-vue';
 import { PlusOutlined, DeleteOutlined, FolderOutlined, ExclamationCircleOutlined, EditOutlined } from '@ant-design/icons-vue';
 import { useI18n } from 'vue-i18n';
-import { GetTemplates, CreateTemplate, UpdateTemplate, DeleteTemplate, OpenTemplateFolder } from '&/dex/backend/template/templateservice';
+import { GetTemplates, CreateTemplate, UpdateTemplate, DeleteTemplate, OpenTemplateFolder } from '&/dex/backend/services/templateservice';
 
 const { t } = useI18n();
 

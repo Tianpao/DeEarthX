@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue';
 import { message } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
-import { GetTemplates } from '&/dex/backend/template/templateservice';
+import { GetTemplates } from '&/dex/backend/services/templateservice';
 import type { Template } from '@/types/progress';
 
 export function useTemplateSelection() {

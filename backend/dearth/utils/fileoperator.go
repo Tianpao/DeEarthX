@@ -1,8 +1,8 @@
-package dearth
+package utils
 
 import (
-	"log/slog"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 

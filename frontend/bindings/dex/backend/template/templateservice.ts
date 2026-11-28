@@ -9,7 +9,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -32,8 +32,10 @@ export function DeleteTemplate(id: string): $CancellablePromise<void> {
 /**
  * GetTemplates lists all templates sorted by creation (newest first).
  */
-export function GetTemplates(): $CancellablePromise<$models.Template[] | null> {
-    return $Call.ByID(2214646388);
+export function GetTemplates(): $CancellablePromise<$models.Template[]> {
+    return $Call.ByID(2214646388).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -49,3 +51,7 @@ export function OpenTemplateFolder(id: string): $CancellablePromise<void> {
 export function UpdateTemplate(id: string, name: string, version: string, description: string, author: string): $CancellablePromise<void> {
     return $Call.ByID(1333210096, id, name, version, description, author);
 }
+
+// Private type creation functions
+const $$createType0 = $models.Template.createFrom;
+const $$createType1 = $Create.Array($$createType0);

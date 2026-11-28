@@ -87,13 +87,11 @@ func (mf *McmodFilter) Verdicts(files []types.FileInfo) map[string]types.SideVer
 
 func (mf *McmodFilter) resolveProjectIds(files []types.FileInfo) map[string]int {
 	projectIdMap := make(map[string]int)
-	fingerprintMap := make(map[uint32]string)
 	var fingerprints []uint32
 
 	for _, file := range files {
 		if file.Murmur2 != 0 {
 			fingerprints = append(fingerprints, file.Murmur2)
-			fingerprintMap[file.Murmur2] = file.Filename
 		}
 	}
 
@@ -107,11 +105,9 @@ func (mf *McmodFilter) resolveProjectIds(files []types.FileInfo) map[string]int 
 		matches = ResolveFingerprints(fingerprints)
 	}
 
-	for fp, match := range matches {
-		if match.ModID != 0 {
-			if filename, ok := fingerprintMap[fp]; ok {
-				projectIdMap[filename] = match.ModID
-			}
+	for _, file := range files {
+		if match, ok := matches[file.Murmur2]; ok && match.ModID != 0 {
+			projectIdMap[file.Filename] = match.ModID
 		}
 	}
 

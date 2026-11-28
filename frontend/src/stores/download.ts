@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { MinecraftVersion, LoaderVersion, ProgressStatus, ServerInstallInfo } from '@/types/progress';
-import * as DownloadService from '&/dex/backend/download/downloadservice';
+import * as DownloadService from '&/dex/backend/services/downloadservice';
 
 function compareVersion(a: string, b: string): number {
   const pa = a.split('.').map(Number);

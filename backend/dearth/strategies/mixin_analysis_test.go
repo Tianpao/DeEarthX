@@ -16,7 +16,7 @@ func TestAnalyzeMixinsEnvironment(t *testing.T) {
 		{"client registration safely isolated", "common", "client", true, false, 0, 1, 0},
 		{"server array client reference risk", "server", "common", true, false, 1, 0, 0},
 		{"unregistered resource not executed", "common", "common", false, false, 0, 0, 1},
-		{"incomplete extraction is unknown", "common", "common", true, true, 0, 0, 1},
+		{"incomplete extraction preserves read class evidence", "common", "common", true, true, 1, 0, 0},
 		{"unknown side is not inferred", "", "common", true, false, 0, 0, 1},
 	}
 	for _, tt := range tests {

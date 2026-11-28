@@ -1,6 +1,16 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
+export interface MixinDetail {
+    config: string; className: string; targets: string[] | null; clientReferences: string[] | null;
+    side: string; environment: string; registered: boolean; reason: string; status: string;
+    clientEvidence: boolean; dynamicPlugin: boolean; optional: boolean; pseudo: boolean;
+    environmentAnnotation: boolean; scanIncomplete: boolean; parsed: boolean; unmappedTargets: boolean;
+}
+export interface MixinCoverage {
+    config: string; declared: number; read: number; parsed: number; incomplete: boolean;
+    unreadClasses: string[] | null; warnings: string[] | null;
+}
 export interface ModCheckResult {
     filename: string;
     filePath: string;
@@ -10,6 +20,9 @@ export interface ModCheckResult {
     checked: boolean;
     errors?: string[];
     allResults: any[];
+    moved?: boolean;
+    mixinDetails?: MixinDetail[] | null;
+    mixinCoverage?: MixinCoverage[] | null;
 }
 
 export const useDeearthStore = defineStore('deearth', () => {

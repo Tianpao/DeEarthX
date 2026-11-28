@@ -317,7 +317,7 @@ export const useProgressStore = defineStore('progress', () => {
     async function loadTemplates() {
         loadingTemplates.value = true;
         try {
-            const { GetTemplates } = await import('&/dex/backend/template/templateservice');
+            const { GetTemplates } = await import('&/dex/backend/services/templateservice');
             const result = await GetTemplates();
             if (result) {
                 templates.value = result;

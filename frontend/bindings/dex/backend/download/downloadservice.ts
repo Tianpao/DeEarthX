@@ -9,7 +9,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,36 +18,46 @@ import * as $models from "./models.js";
 /**
  * FetchFabricVersions fetches Fabric loader versions for a given Minecraft version.
  */
-export function FetchFabricVersions(mcver: string): $CancellablePromise<$models.FabricVersionEntry[] | null> {
-    return $Call.ByID(1364713993, mcver);
+export function FetchFabricVersions(mcver: string): $CancellablePromise<$models.FabricVersionEntry[]> {
+    return $Call.ByID(1364713993, mcver).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
  * FetchForgePromos fetches Forge latest/recommended promo badges from BMCLAPI.
  */
-export function FetchForgePromos(): $CancellablePromise<{ [_ in string]?: $models.ForgePromoEntry } | null> {
-    return $Call.ByID(1815404124);
+export function FetchForgePromos(): $CancellablePromise<{ [_ in string]?: $models.ForgePromoEntry }> {
+    return $Call.ByID(1815404124).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
  * FetchForgeVersions fetches Forge build versions for a given Minecraft version.
  */
-export function FetchForgeVersions(mcver: string): $CancellablePromise<$models.ForgeVersionEntry[] | null> {
-    return $Call.ByID(714674541, mcver);
+export function FetchForgeVersions(mcver: string): $CancellablePromise<$models.ForgeVersionEntry[]> {
+    return $Call.ByID(714674541, mcver).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
 /**
  * FetchMcVersions fetches the list of Minecraft versions from BMCLAPI or Mojang.
  */
 export function FetchMcVersions(): $CancellablePromise<$models.McVersionResult | null> {
-    return $Call.ByID(816499640);
+    return $Call.ByID(816499640).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 /**
  * FetchNeoForgeVersions fetches NeoForge build versions for a given Minecraft version.
  */
-export function FetchNeoForgeVersions(mcver: string): $CancellablePromise<$models.NeoForgeVersionEntry[] | null> {
-    return $Call.ByID(1246799721, mcver);
+export function FetchNeoForgeVersions(mcver: string): $CancellablePromise<$models.NeoForgeVersionEntry[]> {
+    return $Call.ByID(1246799721, mcver).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
 
 /**
@@ -57,3 +67,15 @@ export function FetchNeoForgeVersions(mcver: string): $CancellablePromise<$model
 export function StartInstall(loader: string, mcVersion: string, loaderVersion: string, autoInstall: boolean): $CancellablePromise<string> {
     return $Call.ByID(2328115084, loader, mcVersion, loaderVersion, autoInstall);
 }
+
+// Private type creation functions
+const $$createType0 = $models.FabricVersionEntry.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = $models.ForgePromoEntry.createFrom;
+const $$createType3 = $Create.Map($Create.Any, $$createType2);
+const $$createType4 = $models.ForgeVersionEntry.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $models.McVersionResult.createFrom;
+const $$createType7 = $Create.Nullable($$createType6);
+const $$createType8 = $models.NeoForgeVersionEntry.createFrom;
+const $$createType9 = $Create.Array($$createType8);

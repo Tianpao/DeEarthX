@@ -3,7 +3,7 @@ import { GithubOutlined } from '@ant-design/icons-vue';
 import { ref, onMounted, computed } from "vue";
 import { useI18n } from 'vue-i18n';
 import {Browser} from '@wailsio/runtime'
-import { SponsorAd } from '&/dex/backend/information/sponsorservice';
+import { SponsorAd } from '&/dex/backend/services/sponsorservice';
 
 const { t } = useI18n();
 const githubUrl = 'https://github.com/Tianpao/DeEarthX';

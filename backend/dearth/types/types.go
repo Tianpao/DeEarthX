@@ -9,13 +9,16 @@ type MixinClass struct {
 
 // MixinFile represents a mixin configuration file extracted from a jar.
 type MixinFile struct {
-	Name        string       `json:"name"`
-	Data        string       `json:"data"`
-	Refmap      []byte       `json:"-"` // optional refmap JSON (from the config's "refmap" field)
-	Classes     []MixinClass `json:"-"`
-	Environment string       `json:"environment"` // registration environment, not the config filename
-	Registered  bool         `json:"registered"`
-	Incomplete  bool         `json:"incomplete"`
+	Name            string       `json:"name"`
+	Data            string       `json:"data"`
+	Refmap          []byte       `json:"-"` // optional refmap JSON (from the config's "refmap" field)
+	Classes         []MixinClass `json:"-"`
+	Environment     string       `json:"environment"` // registration environment, not the config filename
+	Registered      bool         `json:"registered"`
+	Incomplete      bool         `json:"incomplete"`
+	DeclaredClasses int          `json:"declaredClasses"`
+	UnreadClasses   []string     `json:"unreadClasses"`
+	Warnings        []string     `json:"warnings"`
 }
 
 // InfoFile represents a mod metadata file extracted from a jar.

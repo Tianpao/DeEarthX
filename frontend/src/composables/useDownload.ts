@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 import { useDownloadStore } from '@/stores/download';
 import { Events } from '@wailsio/runtime';
-import * as DownloadService from '&/dex/backend/download/downloadservice';
+import * as DownloadService from '&/dex/backend/services/downloadservice';
 
 export function useDownload() {
   const { t } = useI18n();

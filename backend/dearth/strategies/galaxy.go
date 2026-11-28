@@ -1,7 +1,9 @@
 package strategies
 
 import (
+	modutils "dex/backend/dearth/utils"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"sync"
 
@@ -21,9 +23,46 @@ type DexpubFilter struct {
 func NewDexpubFilter() *DexpubFilter {
 	return &DexpubFilter{
 		client: resty.New().
-			SetBaseURL("https://galaxy.tianpao.top/").
+			SetBaseURL(galaxyBaseURL).
 			SetHeader("User-Agent", "DeEarthX"),
 	}
+}
+
+const galaxyBaseURL = "https://galaxy.tianpao.top/"
+
+// Galaxy provides submission operations alongside the Galaxy filtering strategy.
+type Galaxy struct{ client *resty.Client }
+
+func NewGalaxy() *Galaxy {
+	return &Galaxy{client: resty.New().SetBaseURL(galaxyBaseURL).SetHeader("User-Agent", "DeEarthX")}
+}
+
+func (g *Galaxy) ExtractModIDs(paths []string) []string {
+	seen := map[string]bool{}
+	var result []string
+	for _, path := range paths {
+		for _, id := range modutils.ExtractModIDs(path) {
+			if !seen[id] {
+				seen[id] = true
+				result = append(result, id)
+			}
+		}
+	}
+	return result
+}
+
+func (g *Galaxy) SubmitModIDs(modType string, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	resp, err := g.client.R().SetBody(map[string]any{"modid": ids}).Post("mod/submit/" + modType)
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode() >= 400 {
+		return fmt.Errorf("galaxy submit failed (status %d): %s", resp.StatusCode(), resp.String())
+	}
+	return nil
 }
 
 func (df *DexpubFilter) Name() string { return "DexpubFilter" }

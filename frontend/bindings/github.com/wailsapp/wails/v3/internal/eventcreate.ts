@@ -6,4 +6,43 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-Object.freeze($Create.Events);
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as download$0 from "../../../../../dex/backend/download/models.js";
+
+function configure() {
+    Object.freeze(Object.assign($Create.Events, {
+        "pack_complete": $$createType0,
+        "pack_download_progress": $$createType1,
+        "pack_error": $$createType2,
+        "pack_filter_complete": $$createType3,
+        "pack_filter_progress": $$createType4,
+        "pack_filter_start": $$createType5,
+        "pack_progress": $$createType6,
+        "pack_start": $$createType7,
+        "pack_step": $$createType8,
+        "server_install_complete": $$createType9,
+        "server_install_error": $$createType10,
+        "server_install_progress": $$createType11,
+        "server_install_start": $$createType12,
+        "server_install_step": $$createType13,
+    }));
+}
+
+// Private type creation functions
+const $$createType0 = download$0.PackCompleteEvent.createFrom;
+const $$createType1 = download$0.PackDownloadProgressEvent.createFrom;
+const $$createType2 = download$0.PackErrorEvent.createFrom;
+const $$createType3 = download$0.PackFilterCompleteEvent.createFrom;
+const $$createType4 = download$0.PackFilterProgressEvent.createFrom;
+const $$createType5 = download$0.PackFilterStartEvent.createFrom;
+const $$createType6 = download$0.PackProgressEvent.createFrom;
+const $$createType7 = download$0.PackStartEvent.createFrom;
+const $$createType8 = download$0.PackStepEvent.createFrom;
+const $$createType9 = download$0.ServerInstallCompleteEvent.createFrom;
+const $$createType10 = download$0.ServerInstallErrorEvent.createFrom;
+const $$createType11 = download$0.ServerInstallProgressEvent.createFrom;
+const $$createType12 = download$0.ServerInstallStartEvent.createFrom;
+const $$createType13 = download$0.ServerInstallStepEvent.createFrom;
+
+configure();

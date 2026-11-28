@@ -2,13 +2,13 @@ package strategies
 
 import (
 	"log/slog"
+	"strings"
 
 	"dex/backend/dearth/types"
 )
 
-// CurseForgeFilter checks mods by reading the gameVersions of the latest file
-// from CurseForge's fingerprints API. A mod whose latest file is marked Client
-// but not Server is considered a client-only mod.
+// CurseForgeFilter reads side tags from the exact fingerprint-matched file.
+// Matched files without side tags are treated as server/retained by policy.
 type CurseForgeFilter struct {
 	// fingerprints optionally holds a fingerprint map resolved once by the runner
 	// and shared with the Mcmod filter, so the slow API is hit only once.
@@ -39,17 +39,15 @@ func (cf *CurseForgeFilter) Filter(files []types.FileInfo) ([]string, error) {
 }
 
 // Verdicts returns, per file, how CurseForge (by fingerprint) classifies it:
-// VerdictClient for client-only per gameVersions, VerdictServer for known
-// dual/server-capable, or absent when the fingerprint has no match.
+// VerdictClient for a Client-only tag, VerdictServer otherwise for matched files.
+// Unmatched files stay unknown. Server means retain by policy, not verified safety.
 func (cf *CurseForgeFilter) Verdicts(files []types.FileInfo) map[string]types.SideVerdict {
 	result := make(map[string]types.SideVerdict)
 
-	fingerprintMap := make(map[uint32]string)
 	var fingerprints []uint32
 	for _, file := range files {
 		if file.Murmur2 != 0 {
 			fingerprints = append(fingerprints, file.Murmur2)
-			fingerprintMap[file.Murmur2] = file.Filename
 		}
 	}
 
@@ -63,15 +61,13 @@ func (cf *CurseForgeFilter) Verdicts(files []types.FileInfo) map[string]types.Si
 		matches = ResolveFingerprints(fingerprints)
 	}
 
-	for fp, match := range matches {
-		filename, ok := fingerprintMap[fp]
+	for _, file := range files {
+		match, ok := matches[file.Murmur2]
 		if !ok {
 			continue
 		}
-		if hasClientOnly(match.GameVersions) {
-			result[filename] = types.VerdictClient
-		} else {
-			result[filename] = types.VerdictServer
+		if verdict := curseForgeSideVerdict(match.GameVersions); verdict != types.VerdictUnknown {
+			result[file.Filename] = verdict
 		}
 	}
 
@@ -81,13 +77,24 @@ func (cf *CurseForgeFilter) Verdicts(files []types.FileInfo) map[string]types.Si
 // hasClientOnly reports whether the gameVersions list marks a mod as client-only,
 // i.e. it includes "Client" but not "Server".
 func hasClientOnly(gameVersions []string) bool {
+	return curseForgeSideVerdict(gameVersions) == types.VerdictClient
+}
+
+func curseForgeSideVerdict(gameVersions []string) types.SideVerdict {
 	var hasClient, hasServer bool
 	for _, v := range gameVersions {
-		if v == "Client" {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "client":
 			hasClient = true
-		} else if v == "Server" {
+		case "server":
 			hasServer = true
 		}
 	}
-	return hasClient && !hasServer
+	if hasServer {
+		return types.VerdictServer
+	}
+	if hasClient {
+		return types.VerdictClient
+	}
+	return types.VerdictServer
 }

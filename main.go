@@ -6,15 +6,12 @@ import (
 	"os"
 	"time"
 
-	d "dex/backend/dearth"
 	dl "dex/backend/download"
 	e "dex/backend/events"
-	i "dex/backend/information"
-	tmpl "dex/backend/template"
+	"dex/backend/services"
 	u "dex/backend/utils"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
 // Wails uses Go's `embed` package to embed the frontend files into the binary.
@@ -46,14 +43,13 @@ func main() {
 		Name:        "DeEarthX",
 		Description: "DeEarthX",
 		Services: []application.Service{
-			application.NewService(i.NewSponsorService()),
-			application.NewService(notifications.New()),
-			application.NewService(d.NewGalaxy()),
-			application.NewService(d.NewModCheckService()),
-			application.NewService(u.NewConfigService()),
-			application.NewService(dl.NewDownloadService()),
-			application.NewService(dl.NewModpackService()),
-			application.NewService(tmpl.NewTemplateService()),
+			application.NewService(services.NewSponsorService()),
+			application.NewService(services.NewGalaxy()),
+			application.NewService(services.NewModCheckService()),
+			application.NewService(services.NewConfigService()),
+			application.NewService(services.NewDownloadService()),
+			application.NewService(services.NewModpackService()),
+			application.NewService(services.NewTemplateService()),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

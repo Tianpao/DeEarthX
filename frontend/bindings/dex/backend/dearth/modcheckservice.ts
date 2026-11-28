@@ -10,7 +10,11 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as types$0 from "./types/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -20,6 +24,30 @@ import * as $models from "./models.js";
  * CheckMods scans folderPath for client-side mods and moves them into
  * <folderPath>/.clientmod/. Returns a result for every scanned jar.
  */
-export function CheckMods(folderPath: string): $CancellablePromise<$models.ModCheckResult[] | null> {
-    return $Call.ByID(951328736, folderPath);
+export function CheckMods(folderPath: string): $CancellablePromise<$models.ModCheckResult[]> {
+    return $Call.ByID(951328736, folderPath).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
+
+export function InspectMixins(folderPath: string): $CancellablePromise<$models.ModMixinInspection[]> {
+    return $Call.ByID(597523307, folderPath).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
+/**
+ * MoveInspectedMods moves only explicitly selected regular jars directly inside folderPath.
+ */
+export function MoveInspectedMods(folderPath: string, filenames: string[]): $CancellablePromise<types$0.MoveResult> {
+    return $Call.ByID(2449415130, folderPath, filenames).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+// Private type creation functions
+const $$createType0 = $models.ModCheckResult.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = $models.ModMixinInspection.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = types$0.MoveResult.createFrom;

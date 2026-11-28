@@ -1,4 +1,4 @@
-package dearth
+package utils
 
 // MurmurHash2 computes the CurseForge-compatible MurmurHash2.
 // CurseForge strips whitespace bytes (0x09, 0x0A, 0x0D, 0x20) before hashing,

@@ -1,4 +1,4 @@
-package dearth
+package utils
 
 import (
 	"archive/zip"

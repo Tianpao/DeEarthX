@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, watch } from 'vue';
-import { LoadConfig } from '&/dex/backend/utils/configservice';
+import { LoadConfig } from '&/dex/backend/services/configservice';
 import { message } from 'ant-design-vue';
 
 export interface AppConfig {

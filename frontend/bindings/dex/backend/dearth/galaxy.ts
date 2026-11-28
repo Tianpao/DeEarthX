@@ -3,12 +3,17 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
-export function ExtractModIDs(paths: string[] | null): $CancellablePromise<string[] | null> {
-    return $Call.ByID(365616137, paths);
+export function ExtractModIDs(paths: string[]): $CancellablePromise<string[]> {
+    return $Call.ByID(365616137, paths).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
-export function SubmitModIDs(modType: string, modIDs: string[] | null): $CancellablePromise<void> {
+export function SubmitModIDs(modType: string, modIDs: string[]): $CancellablePromise<void> {
     return $Call.ByID(1672671088, modType, modIDs);
 }
+
+// Private type creation functions
+const $$createType0 = $Create.Array($Create.Any);

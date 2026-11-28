@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const maxMixinClassesPerJar = 128
+const maxMixinClassesPerJar = 4096
 
 type MixinFilter struct{}
 
@@ -69,60 +69,15 @@ type mixinConfigWanted struct {
 
 func AnalyzeMixins(mixins []types.MixinFile) MixinAnalysis {
 	report := MixinAnalysis{}
-	budget := maxMixinClassesPerJar
-	for _, mixin := range mixins {
-		var cfg mixinConfigWanted
-		if json.Unmarshal([]byte(mixin.Data), &cfg) != nil {
+	for _, d := range InspectMixinClasses(mixins) {
+		switch d.Status {
+		case "isolated":
+			report.Isolated++
+		case "risk":
+			report.Risky++
+			report.Reasons = append(report.Reasons, d.Config+": "+d.ClassName+": "+d.Reason)
+		default:
 			report.Unknown++
-			continue
-		}
-		if mixin.Incomplete || !mixin.Registered || cfg.Plugin != "" || (cfg.Required != nil && !*cfg.Required) {
-			report.Unknown++
-			report.Reasons = append(report.Reasons, mixin.Name+": dynamic, unregistered, optional or incomplete configuration")
-			continue
-		}
-		if len(mixin.Classes) == 0 {
-			report.Unknown++
-			continue
-		}
-		refmapClient := refmapClientSet(mixin.Refmap)
-		for _, cls := range mixin.Classes {
-			if budget <= 0 {
-				report.Unknown++
-				continue
-			}
-			budget--
-			info := parseMixinClass(cls.Bytes)
-			if info == nil || info.pseudo {
-				report.Unknown++
-				continue
-			}
-			// Loader registration and client arrays are actual side guards. The config's
-			// arbitrary environment field and class annotations alone are not proof.
-			if mixin.Environment == "client" || cls.Side == "client" {
-				report.Isolated++
-				continue
-			}
-			if cls.Side != "common" && cls.Side != "server" {
-				report.Unknown++
-				continue
-			}
-			evidence := info.referencesClient || refmapClient[trimClassSuffix(cls.Name)]
-			for _, target := range info.targets {
-				if isClientOwner(target) {
-					evidence = true
-				}
-			}
-			if info.classEnvClient || info.memberEnvClient {
-				report.Unknown++
-				continue
-			}
-			if evidence {
-				report.Risky++
-				report.Reasons = append(report.Reasons, mixin.Name+": "+cls.Name+" references a client target outside a client-only registration")
-			} else {
-				report.Unknown++
-			}
 		}
 	}
 	return report

@@ -26,6 +26,7 @@ const fingerprintRetries = 3
 // FingerprintMatch is the subset of the CurseForge fingerprints response we use.
 type FingerprintMatch struct {
 	ModID        int
+	FileID       int
 	GameVersions []string
 }
 
@@ -37,9 +38,20 @@ func ResolveFingerprints(fingerprints []uint32) map[uint32]FingerprintMatch {
 	if len(fingerprints) == 0 {
 		return result
 	}
+	// A fingerprint may belong to several identical local files; query it once.
+	seen := make(map[uint32]bool, len(fingerprints))
+	unique := make([]uint32, 0, len(fingerprints))
+	for _, fp := range fingerprints {
+		if fp != 0 && !seen[fp] {
+			seen[fp] = true
+			unique = append(unique, fp)
+		}
+	}
+	fingerprints = unique
 
 	urls := platform.GetMirrorUrls()
 	client := newFingerprintClient()
+	defer client.Close()
 
 	var mu sync.Mutex
 	sem := make(chan struct{}, 4)
@@ -87,43 +99,71 @@ func queryFingerprintBatch(client *resty.Client, baseURL string, batch []uint32)
 		resp, err := client.R().
 			SetBody(map[string]any{"fingerprints": batch}).
 			Post(baseURL + "/v1/fingerprints/" + fmt.Sprintf("%d", curseForgeGameID))
-		if err == nil && resp.StatusCode() < 400 {
-			var response struct {
-				Data struct {
-					ExactMatches []struct {
-						File struct {
-							FileFingerprint uint32 `json:"fileFingerprint"`
-							ModID           int    `json:"modId"`
-						} `json:"file"`
-						LatestFiles []struct {
-							GameVersions []string `json:"gameVersions"`
-						} `json:"latestFiles"`
-					} `json:"exactMatches"`
-				} `json:"data"`
-			}
-			if err := json.Unmarshal(resp.Bytes(), &response); err != nil {
-				slog.Warn("CurseForge fingerprints: failed to parse response", "error", err)
+		if err == nil && resp.StatusCode() >= 200 && resp.StatusCode() < 300 {
+			matches, parseErr := parseFingerprintMatches(resp.Bytes(), batch)
+			if parseErr != nil {
+				slog.Warn("CurseForge fingerprints: failed to parse response", "error", parseErr)
 				return nil
 			}
-			m := make(map[uint32]FingerprintMatch, len(response.Data.ExactMatches))
-			for _, match := range response.Data.ExactMatches {
-				var versions []string
-				if len(match.LatestFiles) > 0 {
-					versions = match.LatestFiles[0].GameVersions
-				}
-				m[match.File.FileFingerprint] = FingerprintMatch{
-					ModID:        match.File.ModID,
-					GameVersions: versions,
-				}
-			}
-			return m
+			return matches
 		}
 		if err != nil {
 			slog.Warn("CurseForge fingerprints: API error (retrying)", "attempt", attempt+1, "error", err)
 		} else {
 			slog.Warn("CurseForge fingerprints: HTTP error (retrying)", "attempt", attempt+1, "status", resp.StatusCode())
+			if resp.StatusCode() != 408 && resp.StatusCode() != 429 && resp.StatusCode() < 500 {
+				return nil
+			}
 		}
-		time.Sleep(time.Duration(attempt+1) * 300 * time.Millisecond)
+		if attempt+1 < fingerprintRetries {
+			time.Sleep(time.Duration(attempt+1) * 300 * time.Millisecond)
+		}
 	}
 	return nil
+}
+
+// Only exact matches identify the installed file. latestFiles and partialMatches
+// may describe another loader/version or merely similar contents, so never use them.
+func parseFingerprintMatches(data []byte, requested []uint32) (map[uint32]FingerprintMatch, error) {
+	var response struct {
+		Data *struct {
+			ExactMatches []struct {
+				File struct {
+					ID              int      `json:"id"`
+					ModID           int      `json:"modId"`
+					GameID          int      `json:"gameId"`
+					FileFingerprint uint32   `json:"fileFingerprint"`
+					GameVersions    []string `json:"gameVersions"`
+				} `json:"file"`
+			} `json:"exactMatches"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(data, &response); err != nil {
+		return nil, err
+	}
+	if response.Data == nil {
+		return nil, fmt.Errorf("missing fingerprints data")
+	}
+	wanted := make(map[uint32]bool, len(requested))
+	for _, fp := range requested {
+		wanted[fp] = true
+	}
+	result := make(map[uint32]FingerprintMatch)
+	ambiguous := make(map[uint32]bool)
+	for _, match := range response.Data.ExactMatches {
+		file := match.File
+		fp := file.FileFingerprint
+		if !wanted[fp] || file.ID <= 0 || file.ModID <= 0 || (file.GameID != 0 && file.GameID != curseForgeGameID) || ambiguous[fp] {
+			continue
+		}
+		entry := FingerprintMatch{ModID: file.ModID, FileID: file.ID, GameVersions: file.GameVersions}
+		if _, exists := result[fp]; exists {
+			// Do not guess between colliding/ambiguous exact matches.
+			delete(result, fp)
+			ambiguous[fp] = true
+			continue
+		}
+		result[fp] = entry
+	}
+	return result, nil
 }

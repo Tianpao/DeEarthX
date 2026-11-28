@@ -5,8 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { Events } from '@wailsio/runtime';
 import { useProgressStore } from '@/stores/progress';
 import { useErrorHandler } from '@/composables/useErrorHandler';
-import { notifyTaskComplete } from '@/composables/useProgress';
-import * as ModpackService from '&/dex/backend/download/modpackservice';
+import * as ModpackService from '&/dex/backend/services/modpackservice';
 
 export function useTaskProcessor() {
     const { t } = useI18n();
@@ -127,11 +126,7 @@ export function useTaskProcessor() {
             }
 
             store.completeTask();
-            // Exactly one native notification for the actual pack completion event.
-            const body = store.selectedMode === 'server'
-                ? t('home.server_install_completed') + ` ${t('home.server_install_duration')}: ${time}s`
-                : t('home.production_complete', { time });
-            void notifyTaskComplete(t('common.app_name'), body);
+
         }));
 
         cleanups.push(Events.On('pack_error', (event: any) => {

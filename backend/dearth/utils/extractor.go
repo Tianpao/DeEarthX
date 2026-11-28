@@ -1,4 +1,4 @@
-package dearth
+package utils
 
 import (
 	"archive/zip"
@@ -6,6 +6,8 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"github.com/pelletier/go-toml/v2"
 	"io"
 	"log/slog"
 	"os"
@@ -71,7 +73,7 @@ func (fe *FileExtractor) getJarFiles() ([]string, error) {
 	}
 	var jars []string
 	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".jar") {
+		if !e.IsDir() && strings.EqualFold(filepath.Ext(e.Name()), ".jar") {
 			jars = append(jars, e.Name())
 		}
 	}
@@ -95,6 +97,13 @@ type mixinConfig struct {
 // named in the config are read (bounded by maxMixinClasses), so the scan stays
 // cheap even for large jars.
 func extractMixins(fileData []byte) []types.MixinFile {
+	budget := 64 << 20
+	nestedBudget := 32 << 20
+	configs := 0
+	return extractMixinsBounded(fileData, 0, &budget, &nestedBudget, &configs)
+}
+
+func extractMixinsBounded(fileData []byte, depth int, budget, nestedBudget, configs *int) []types.MixinFile {
 	var mixins []types.MixinFile
 	r, err := zip.NewReader(bytes.NewReader(fileData), int64(len(fileData)))
 	if err != nil {
@@ -115,6 +124,13 @@ func extractMixins(fileData []byte) []types.MixinFile {
 		}
 		seen[name] = true
 		mf := types.MixinFile{Name: name, Environment: environment, Registered: registered}
+		if *configs >= 256 || *budget <= 0 {
+			mf.Incomplete = true
+			mf.Warnings = []string{"超过单 JAR 配置数或 class 总字节预算，未读取此配置"}
+			mixins = append(mixins, mf)
+			return
+		}
+		*configs++
 		entry := entryByName[name]
 		if entry == nil || entry.FileInfo().IsDir() {
 			mf.Incomplete = true
@@ -128,7 +144,11 @@ func extractMixins(fileData []byte) []types.MixinFile {
 			mf.Incomplete = true
 		} else {
 			mf.Refmap = readRefmap(cfg.Refmap, entryByName)
-			mf.Classes, mf.Incomplete = resolveMixinClassesState(&cfg, entryByName)
+			mf.Classes, mf.UnreadClasses, mf.Warnings, mf.DeclaredClasses = resolveMixinClassesBudget(&cfg, entryByName, min(maxMixinBytesPerConfig, *budget))
+			for _, cls := range mf.Classes {
+				*budget -= len(cls.Bytes)
+			}
+			mf.Incomplete = len(mf.UnreadClasses) > 0 || len(mf.Warnings) > 0
 		}
 		mixins = append(mixins, mf)
 	}
@@ -156,6 +176,40 @@ func extractMixins(fileData []byte) []types.MixinFile {
 			strings.HasSuffix(name, ".json") && !f.FileInfo().IsDir() {
 			addConfig(f.Name, "common", false)
 		}
+	}
+	// Only loader-declared nested jars are inspected, never executed or extracted to disk.
+	var nested []string
+	if f := entryByName["fabric.mod.json"]; f != nil {
+		if data, err := readZipEntry(f); err == nil {
+			var metadata struct {
+				Jars []struct {
+					File string `json:"file"`
+				} `json:"jars"`
+			}
+			if json.Unmarshal(data, &metadata) == nil {
+				for _, jar := range metadata.Jars {
+					nested = append(nested, jar.File)
+				}
+			}
+		}
+	}
+	for _, name := range nested {
+		entry := entryByName[name]
+		if depth >= 2 || entry == nil || entry.UncompressedSize64 > uint64(max(0, *nestedBudget)) {
+			mixins = append(mixins, types.MixinFile{Name: name + "!", Incomplete: true, Warnings: []string{"嵌套 JAR 缺失或超过深度 / 总字节预算"}})
+			continue
+		}
+		data, err := readZipEntry(entry)
+		if err != nil {
+			mixins = append(mixins, types.MixinFile{Name: name + "!", Incomplete: true, Warnings: []string{err.Error()}})
+			continue
+		}
+		*nestedBudget -= len(data)
+		children := extractMixinsBounded(data, depth+1, budget, nestedBudget, configs)
+		for i := range children {
+			children[i].Name = name + "!" + children[i].Name
+		}
+		mixins = append(mixins, children...)
 	}
 	return mixins
 }
@@ -221,6 +275,40 @@ func mixinRegistrations(entries map[string]*zip.File) map[string]string {
 			}
 		}
 	}
+	for _, name := range []string{"META-INF/neoforge.mods.toml", "META-INF/mods.toml"} {
+		if f := entries[name]; f != nil {
+			if data, err := readZipEntry(f); err == nil {
+				var metadata struct {
+					Mixins []struct {
+						Config string `toml:"config"`
+					} `toml:"mixins"`
+				}
+				if toml.Unmarshal(data, &metadata) == nil {
+					for _, m := range metadata.Mixins {
+						add(m.Config, "common")
+					}
+				}
+			}
+		}
+	}
+	if f := entries["quilt.mod.json"]; f != nil {
+		if data, err := readZipEntry(f); err == nil {
+			var metadata struct {
+				Mixin json.RawMessage `json:"mixin"`
+			}
+			if json.Unmarshal(data, &metadata) == nil {
+				var name string
+				var names []string
+				if json.Unmarshal(metadata.Mixin, &name) == nil {
+					add(name, "common")
+				} else if json.Unmarshal(metadata.Mixin, &names) == nil {
+					for _, name := range names {
+						add(name, "common")
+					}
+				}
+			}
+		}
+	}
 	return registrations
 }
 
@@ -244,7 +332,7 @@ func readRefmap(refmapName string, entryByName map[string]*zip.File) []byte {
 
 // maxMixinClassesPerConfig caps how many mixin classes are read per config,
 // guarding against pathological configs that point at a huge class set.
-const maxMixinClassesPerConfig = 64
+const maxMixinClassesPerConfig = 1024
 
 // resolveMixinClasses reads the bytecode of the mixin classes named in a config
 // (mixins/server/client arrays, resolved against the config's package prefix).
@@ -255,12 +343,22 @@ func resolveMixinClasses(cfg *mixinConfig, entryByName map[string]*zip.File) []t
 
 // resolveMixinClassesState preserves group membership and reports lost evidence.
 func resolveMixinClassesState(cfg *mixinConfig, entryByName map[string]*zip.File) ([]types.MixinClass, bool) {
+	classes, unread, warnings, _ := resolveMixinClassesDetailed(cfg, entryByName)
+	return classes, len(unread) > 0 || len(warnings) > 0
+}
+
+func resolveMixinClassesDetailed(cfg *mixinConfig, entryByName map[string]*zip.File) ([]types.MixinClass, []string, []string, int) {
+	return resolveMixinClassesBudget(cfg, entryByName, maxMixinBytesPerConfig)
+}
+
+func resolveMixinClassesBudget(cfg *mixinConfig, entryByName map[string]*zip.File, byteBudget int) ([]types.MixinClass, []string, []string, int) {
 	prefix := ""
 	if cfg.Package != "" {
 		prefix = strings.ReplaceAll(cfg.Package, ".", "/") + "/"
 	}
 	var classes []types.MixinClass
-	incomplete := false
+	var unread, warnings []string
+	bytesRead := 0
 	// Resolve all group assignments before applying the read limit: a duplicate
 	// in a later group must still downgrade an already-read class to common.
 	var names []string
@@ -273,7 +371,7 @@ func resolveMixinClassesState(cfg *mixinConfig, entryByName map[string]*zip.File
 	} {
 		for _, cls := range group.names {
 			if cls == "" {
-				incomplete = true
+				warnings = append(warnings, "配置包含空 class 名称")
 				continue
 			}
 			internal := prefix + strings.ReplaceAll(cls, ".", "/") + ".class"
@@ -287,24 +385,32 @@ func resolveMixinClassesState(cfg *mixinConfig, entryByName map[string]*zip.File
 			}
 		}
 	}
-	if len(names) > maxMixinClassesPerConfig {
-		incomplete = true
-		names = names[:maxMixinClassesPerConfig]
-	}
-	for _, internal := range names {
+	for i, internal := range names {
+		if i >= maxMixinClassesPerConfig || bytesRead >= byteBudget {
+			unread = append(unread, internal)
+			continue
+		}
 		entry := entryByName[internal]
 		if entry == nil || entry.FileInfo().IsDir() {
-			incomplete = true
+			unread = append(unread, internal)
+			continue
+		}
+		if entry.UncompressedSize64 > uint64(byteBudget-bytesRead) {
+			unread = append(unread, internal)
 			continue
 		}
 		b, err := readZipEntry(entry)
 		if err != nil {
-			incomplete = true
+			unread = append(unread, internal)
 			continue
 		}
 		classes = append(classes, types.MixinClass{Name: internal, Side: sides[internal], Bytes: b})
+		bytesRead += len(b)
 	}
-	return classes, incomplete
+	if len(unread) > 0 {
+		warnings = append(warnings, "部分 class 缺失、读取失败或超过资源预算")
+	}
+	return classes, unread, warnings, len(names)
 }
 
 // extractModInfo extracts mod metadata files from a jar.
@@ -336,35 +442,55 @@ func extractModInfo(fileData []byte) []types.InfoFile {
 }
 
 func readZipEntry(f *zip.File) ([]byte, error) {
+	if f.UncompressedSize64 > maxZipEntryBytes {
+		return nil, fmt.Errorf("ZIP 条目超过 %d 字节上限: %s", maxZipEntryBytes, f.Name)
+	}
 	rc, err := f.Open()
 	if err != nil {
 		return nil, err
 	}
 	defer rc.Close()
-	return io.ReadAll(rc)
+	b, err := io.ReadAll(io.LimitReader(rc, maxZipEntryBytes+1))
+	if len(b) > maxZipEntryBytes {
+		return nil, fmt.Errorf("ZIP 条目超过解压上限: %s", f.Name)
+	}
+	return b, err
 }
+
+const maxZipEntryBytes = 8 << 20
+const maxMixinBytesPerConfig = 32 << 20
 
 // ExtractModIDsFromInfos extracts mod IDs from info files.
 func ExtractModIDsFromInfos(infos []types.InfoFile) []string {
 	var modIDs []string
 	for _, info := range infos {
 		switch info.Name {
-		case "fabric.mod.json", "quilt.mod.json":
+		case "fabric.mod.json":
 			var obj struct {
 				ID string `json:"id"`
 			}
 			if json.Unmarshal([]byte(info.Data), &obj) == nil && obj.ID != "" {
 				modIDs = append(modIDs, obj.ID)
 			}
+		case "quilt.mod.json":
+			var obj struct {
+				Loader struct {
+					ID string `json:"id"`
+				} `json:"quilt_loader"`
+			}
+			if json.Unmarshal([]byte(info.Data), &obj) == nil && obj.Loader.ID != "" {
+				modIDs = append(modIDs, obj.Loader.ID)
+			}
 		case "mods.toml", "neoforge.mods.toml":
-			for _, line := range strings.Split(info.Data, "\n") {
-				line = strings.TrimSpace(line)
-				if strings.HasPrefix(line, "modId") {
-					if parts := strings.SplitN(line, "=", 2); len(parts) == 2 {
-						id := strings.Trim(strings.TrimSpace(parts[1]), "\"'")
-						if id != "" {
-							modIDs = append(modIDs, id)
-						}
+			var obj struct {
+				Mods []struct {
+					ID string `toml:"modId"`
+				} `toml:"mods"`
+			}
+			if toml.Unmarshal([]byte(info.Data), &obj) == nil {
+				for _, mod := range obj.Mods {
+					if mod.ID != "" {
+						modIDs = append(modIDs, mod.ID)
 					}
 				}
 			}
@@ -378,4 +504,28 @@ func ExtractModIDsFromInfos(infos []types.InfoFile) []string {
 		}
 	}
 	return modIDs
+}
+
+// ExtractModIDs reads actual loader mod IDs, never Modrinth project IDs or dependency IDs.
+func ExtractModIDs(path string) []string {
+	r, err := zip.OpenReader(path)
+	if err != nil {
+		return nil
+	}
+	defer r.Close()
+	var infos []types.InfoFile
+	for _, f := range r.File {
+		name := filepath.Base(f.Name)
+		switch name {
+		case "fabric.mod.json", "quilt.mod.json", "mods.toml", "neoforge.mods.toml":
+			if f.FileInfo().IsDir() {
+				continue
+			}
+			data, err := readZipEntry(f)
+			if err == nil {
+				infos = append(infos, types.InfoFile{Name: name, Data: string(data)})
+			}
+		}
+	}
+	return ExtractModIDsFromInfos(infos)
 }

@@ -4,15 +4,16 @@ import "strings"
 
 // mixinClassInfo contains only evidence from a completely parsed class file.
 type mixinClassInfo struct {
-	referencesClient bool // actual constant-pool class/member references to client owners
-	classEnvClient   bool // class-level @Environment(CLIENT) / @OnlyIn(CLIENT)
-	memberEnvClient  bool // field/method-level @Environment(CLIENT) / @OnlyIn(CLIENT)
+	clientReferences []string // named client class/member owners, not arbitrary strings
+	referencesClient bool     // actual constant-pool class/member references to client owners
+	classEnvClient   bool     // class-level @Environment(CLIENT) / @OnlyIn(CLIENT)
+	memberEnvClient  bool     // field/method-level @Environment(CLIENT) / @OnlyIn(CLIENT)
 	pseudo           bool
 	targets          []string // @Mixin value/targets, normalized to internal (slash) names
 	remapDisabled    bool     // @Mixin(remap=false); metadata, never side evidence
 }
 
-var clientClassPrefixes = []string{"net/minecraft/client/", "com/mojang/blaze3d/"}
+var clientClassPrefixes = []string{"net/minecraft/client/", "com/mojang/blaze3d/", "net/minecraftforge/client/", "net/neoforged/neoforge/client/"}
 
 func isClientOwner(owner string) bool {
 	for _, p := range clientClassPrefixes {
@@ -103,8 +104,12 @@ func parseMixinClass(data []byte) *mixinClassInfo {
 			if !pool.has(e.a, 1) {
 				return nil
 			}
+			if e.tag == 16 {
+				addDescriptorReferences(info, pool[e.a].text)
+			}
 			if e.tag == 7 && isClientOwner(pool[e.a].text) {
 				info.referencesClient = true
+				info.clientReferences = append(info.clientReferences, pool[e.a].text)
 			}
 		case 9, 10, 11:
 			if !pool.has(e.a, 7) || !pool.has(e.b, 12) {
@@ -114,6 +119,7 @@ func parseMixinClass(data []byte) *mixinClassInfo {
 			if !pool.has(e.a, 1) || !pool.has(e.b, 1) {
 				return nil
 			}
+			addDescriptorReferences(info, pool[e.b].text)
 		case 17, 18:
 			// a is a BootstrapMethods table index, not a constant-pool index.
 			if !pool.has(e.b, 12) {
@@ -148,7 +154,7 @@ func parseMixinClass(data []byte) *mixinClassInfo {
 		for i := 0; i < n; i++ {
 			c.u2()
 			pool.text(c, c.u2())
-			pool.text(c, c.u2())
+			addDescriptorReferences(info, pool.text(c, c.u2()))
 			if !readMixinAttrs(c, pool, info, false) {
 				return nil
 			}
@@ -158,6 +164,25 @@ func parseMixinClass(data []byte) *mixinClassInfo {
 		return nil
 	}
 	return info
+}
+
+// Descriptors are typed JVM metadata, not arbitrary UTF8/string constants.
+func addDescriptorReferences(info *mixinClassInfo, descriptor string) {
+	for i := 0; i < len(descriptor); i++ {
+		if descriptor[i] != 'L' {
+			continue
+		}
+		end := strings.IndexByte(descriptor[i:], ';')
+		if end < 0 {
+			return
+		}
+		owner := descriptor[i+1 : i+end]
+		if isClientOwner(owner) {
+			info.referencesClient = true
+			info.clientReferences = append(info.clientReferences, owner)
+		}
+		i += end
+	}
 }
 
 func readMixinAttrs(c *classCursor, pool mixinPool, info *mixinClassInfo, classLevel bool) bool {

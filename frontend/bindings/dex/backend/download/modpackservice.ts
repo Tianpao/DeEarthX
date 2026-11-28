@@ -10,13 +10,13 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 /**
  * ProcessModpack runs the full pipeline on an in-memory modpack buffer.
  * Returns the instance install path immediately; progress is reported via Wails events.
  */
-export function ProcessModpack(buffer: string | null, filename: string, mode: string, templateID: string): $CancellablePromise<string> {
+export function ProcessModpack(buffer: string, filename: string, mode: string, templateID: string): $CancellablePromise<string> {
     return $Call.ByID(3632742208, buffer, filename, mode, templateID);
 }
 

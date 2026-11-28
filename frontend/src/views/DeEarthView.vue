@@ -1,12 +1,13 @@
 <script lang="ts" setup>
-import { onMounted, onUnmounted } from 'vue';
+import { onMounted } from 'vue';
 import { message } from 'ant-design-vue';
 import { FileSearchOutlined, FolderOpenOutlined } from '@ant-design/icons-vue';
 import { Dialogs } from '@wailsio/runtime';
-import { CheckMods } from '&/dex/backend/dearth/modcheckservice';
+import { CheckMods } from '&/dex/backend/services/modcheckservice';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 import { useDeearthStore, type ModCheckResult } from '@/stores/deearth';
+import MixinEvidence from '@/components/MixinEvidence.vue';
 
 const { t } = useI18n();
 const store = useDeearthStore();
@@ -25,6 +26,7 @@ onMounted(() => {
 });
 
 async function selectFolder() {
+    if (checking.value) return;
     try {
         const selected = await Dialogs.OpenFile({
             CanChooseDirectories: true,
@@ -44,6 +46,7 @@ async function selectFolder() {
 }
 
 async function handleCheck() {
+    if (checking.value) return;
     if (!selectedFolder.value) {
         message.warning(t('deearth.please_select_folder'));
         return;
@@ -55,7 +58,7 @@ async function handleCheck() {
         const result = (await CheckMods(selectedFolder.value)) as unknown as ModCheckResult[];
         const filteredCount = result.filter(r => r.clientSide === 'required' || r.clientSide === 'optional').length;
         message.success(t('deearth.check_complete', { total: result.length, filtered: filteredCount }));
-        store.completeCheck({ results: result, filteredCount, movedCount: filteredCount });
+        store.completeCheck({ results: result, filteredCount, movedCount: result.filter(r => r.moved).length });
     } catch (error: any) {
         console.error('模组检查失败:', error);
         message.error(t('deearth.check_failed', { error: error?.message || t('deearth.connect_error') }));
@@ -79,6 +82,7 @@ async function handleCheck() {
                         type="default"
                         size="large"
                         block
+                        :disabled="checking"
                         @click="selectFolder"
                     >
                         <template #icon>
@@ -134,11 +138,24 @@ async function handleCheck() {
                         size="small"
                         :bordered="true"
                     >
+                        <template #expandedRowRender="{ record }">
+                            <p>{{ record.moved ? '已移入 .clientmod' : '未移动' }}</p>
+                            <p v-for="error in record.errors" :key="error" class="tw:text-red-600">{{ error }}</p>
+                            <MixinEvidence :details="record.mixinDetails ?? []" :coverage="record.mixinCoverage ?? []" />
+                        </template>
                         <a-table-column :title="t('deearth.mod_info')" key="modInfo" :width="280">
                             <template #default="{ record }">
                                 <div class="tw:min-w-0 tw:overflow-hidden">
                                     <div class="tw:truncate tw:text-sm tw:font-medium tw:text-slate-800">{{ record.filename }}</div>
                                 </div>
+                            </template>
+                        </a-table-column>
+                        <a-table-column title="Mixin 静态检查" key="mixins" :width="210">
+                            <template #default="{ record }">
+                                <div>{{ record.mixinDetails?.filter((d: any) => d.parsed).length ?? 0 }} / {{ record.mixinCoverage?.reduce((n: number, c: any) => n + c.declared, 0) ?? 0 }} 类已解析</div>
+                                <a-tag v-if="record.mixinCoverage?.some((c: any) => c.incomplete)" color="orange">扫描不完整</a-tag>
+                                <a-tag v-if="record.mixinDetails?.some((d: any) => d.clientEvidence)" color="orange">有客户端证据</a-tag>
+                                <div class="tw:text-xs tw:text-slate-500">展开查看证据，不等于整包端判定</div>
                             </template>
                         </a-table-column>
                         <a-table-column :title="t('deearth.mod_type')" key="type" :width="120">

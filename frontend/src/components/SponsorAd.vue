@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { gsap } from 'gsap';
-import { SponsorAd } from '&/dex/backend/information/sponsorservice';
+import { SponsorAd } from '&/dex/backend/services/sponsorservice';
 import { useI18n } from 'vue-i18n';
 import { Browser } from '@wailsio/runtime';
 

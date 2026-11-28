@@ -95,7 +95,7 @@ import { ref, computed, inject, watch } from 'vue';
 import { UploadOutlined, SendOutlined } from '@ant-design/icons-vue';
 import { message, Modal } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
-import { ExtractModIDs, SubmitModIDs } from '&/dex/backend/dearth/galaxy';
+import { ExtractModIDs, SubmitModIDs } from '&/dex/backend/services/galaxy';
 import FileSelector from '@/components/FileSelector.vue';
 
 const { t } = useI18n();
