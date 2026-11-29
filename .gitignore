@@ -45,6 +45,7 @@ core-x86_64-pc-windows-msvc.exe
 config.json
 *.exe
 *.jar
+!backend/modloader/assets/neoforge/neoforge-install-bootstrapper.jar
 instance
 *.mrpack
 templates/

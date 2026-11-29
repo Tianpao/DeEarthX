@@ -473,6 +473,22 @@ func generateInstallScripts(loader, mcVersion, loaderVersion, installPath string
 	}
 
 	if loader == "forge" || loader == "neoforge" {
+		if loader == "neoforge" {
+			nf := modloader.NewNeoForge(mcVersion, loaderVersion, installPath)
+			if err := nf.WriteChinaScripts(); err != nil {
+				return err
+			}
+			// Keep the existing download-page filenames as working aliases.
+			for _, ext := range []string{"bat", "sh"} {
+				data, err := os.ReadFile(filepath.Join(installPath, "install_china."+ext))
+				if err != nil {
+					return err
+				}
+				if err := os.WriteFile(filepath.Join(installPath, "install_forge_china."+ext), data, 0o755); err != nil {
+					return err
+				}
+			}
+		}
 		installerJar := fmt.Sprintf("forge-%s-%s-installer.jar", mcVersion, loaderVersion)
 		basicCmd := fmt.Sprintf("%s -jar %s --installServer", javaCmd, installerJar)
 		chinaCmd := fmt.Sprintf("%s -jar %s --installServer --mirror https://bmclapi2.bangbang93.com/maven/", javaCmd, installerJar)
@@ -491,14 +507,16 @@ func generateInstallScripts(loader, mcVersion, loaderVersion, installPath string
 
 		// install_forge_china.bat
 		installForgeChinaBat := fmt.Sprintf("@echo off\n%s\necho Install Successfully, Press any key to exit!\npause\n", chinaCmd)
-		if err := os.WriteFile(filepath.Join(installPath, "install_forge_china.bat"), []byte(installForgeChinaBat), 0o644); err != nil {
-			return err
-		}
+		if loader != "neoforge" {
+			if err := os.WriteFile(filepath.Join(installPath, "install_forge_china.bat"), []byte(installForgeChinaBat), 0o644); err != nil {
+				return err
+			}
 
-		// install_forge_china.sh
-		installForgeChinaSh := fmt.Sprintf("#!/bin/bash\n%s\n", chinaCmd)
-		if err := os.WriteFile(filepath.Join(installPath, "install_forge_china.sh"), []byte(installForgeChinaSh), 0o644); err != nil {
-			return err
+			// install_forge_china.sh
+			installForgeChinaSh := fmt.Sprintf("#!/bin/bash\n%s\n", chinaCmd)
+			if err := os.WriteFile(filepath.Join(installPath, "install_forge_china.sh"), []byte(installForgeChinaSh), 0o644); err != nil {
+				return err
+			}
 		}
 
 		// For MC < 1.16.5, also write run.sh

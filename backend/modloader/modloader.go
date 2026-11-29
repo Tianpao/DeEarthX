@@ -80,6 +80,11 @@ func DInstall(ml, mcv, mlv, path string) error {
 	if err := loader.Installer(); err != nil {
 		return fmt.Errorf("installer download failed: %w", err)
 	}
+	if nf, ok := loader.(*NeoForge); ok {
+		if err := nf.WriteChinaScripts(); err != nil {
+			return fmt.Errorf("neoforge accelerated scripts failed: %w", err)
+		}
+	}
 
 	var cmd string
 	switch ml {
