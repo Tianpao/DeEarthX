@@ -4,6 +4,7 @@ import type { StepsProps } from 'ant-design-vue';
 import type { SelectProps } from 'ant-design-vue/es/vc-select';
 import type { ProgressStatus, ServerInstallInfo, FilterModsInfo, Template } from '@/types/progress';
 import i18n from '@/utils/i18n';
+import { HasJava } from '&/dex/backend/services/configservice';
 
 // 获取 i18n 的 t 函数
 const t = i18n.global.t.bind(i18n.global);
@@ -25,7 +26,14 @@ export const useProgressStore = defineStore('progress', () => {
     const startButtonDisabled = ref(false);
 
     // 模式选择
-    const javaAvailable = ref(true);
+    const javaAvailable = ref(false);
+    const javaChecking = ref(true);
+    async function checkJava() {
+        javaChecking.value = true;
+        try { javaAvailable.value = await HasJava(); }
+        catch { javaAvailable.value = false; }
+        finally { javaChecking.value = false; }
+    }
     const selectedMode = ref<string>('server');
 
     // 模板选择
@@ -300,6 +308,7 @@ export const useProgressStore = defineStore('progress', () => {
 
     // 模式选择方法
     function handleModeSelect(value: string) {
+        if (value === 'server' && (!javaAvailable.value || javaChecking.value)) return;
         selectedMode.value = value;
     }
 
@@ -338,6 +347,8 @@ export const useProgressStore = defineStore('progress', () => {
     }
 
     return {
+        checkJava,
+        javaChecking,
         // 状态
         isProcessing,
         showSteps,

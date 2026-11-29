@@ -81,8 +81,9 @@ type PackFilterProgressEvent struct {
 
 // PackFilterCompleteEvent is emitted when mod filtering finishes.
 type PackFilterCompleteEvent struct {
-	FilteredCount int `json:"filteredCount"`
-	MovedCount    int `json:"movedCount"`
+	Duration      int64 `json:"duration"`
+	FilteredCount int   `json:"filteredCount"`
+	MovedCount    int   `json:"movedCount"`
 }
 
 // PackCompleteEvent is emitted when modpack processing finishes successfully.
@@ -98,6 +99,7 @@ type PackErrorEvent struct {
 }
 
 func init() {
+	application.RegisterEvent[PackErrorEvent]("pack_filter_error")
 	// Server install events
 	application.RegisterEvent[ServerInstallStartEvent]("server_install_start")
 	application.RegisterEvent[ServerInstallStepEvent]("server_install_step")

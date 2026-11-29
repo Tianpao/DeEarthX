@@ -272,11 +272,15 @@ export class PackErrorEvent {
  * PackFilterCompleteEvent is emitted when mod filtering finishes.
  */
 export class PackFilterCompleteEvent {
+    "duration": number;
     "filteredCount": number;
     "movedCount": number;
 
     /** Creates a new PackFilterCompleteEvent instance. */
     constructor($$source: Partial<PackFilterCompleteEvent> = {}) {
+        if (!("duration" in $$source)) {
+            this["duration"] = 0;
+        }
         if (!("filteredCount" in $$source)) {
             this["filteredCount"] = 0;
         }

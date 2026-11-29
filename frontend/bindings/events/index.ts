@@ -9,6 +9,11 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "modcheck_progress".
+ */
+export const ModcheckProgress = "modcheck_progress";
+
+/**
  * Name of the custom event "pack_complete".
  */
 export const PackComplete = "pack_complete";
@@ -27,6 +32,11 @@ export const PackError = "pack_error";
  * Name of the custom event "pack_filter_complete".
  */
 export const PackFilterComplete = "pack_filter_complete";
+
+/**
+ * Name of the custom event "pack_filter_error".
+ */
+export const PackFilterError = "pack_filter_error";
 
 /**
  * Name of the custom event "pack_filter_progress".

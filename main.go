@@ -82,6 +82,7 @@ func main() {
 
 	// Listen for file drop events and forward to frontend
 	e.RegisterFileDropHandler(app, win)
+	e.SetApp(app)
 
 	// Inject the app instance into the download service for event emission
 	dl.SetApp(app)

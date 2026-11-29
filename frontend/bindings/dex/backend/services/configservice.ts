@@ -13,6 +13,13 @@ export function GetConfigValue(key: string): $CancellablePromise<any> {
     return $Call.ByID(420845190, key);
 }
 
+/**
+ * HasJava checks for any runnable local Java; loader-specific requirements are checked during installation.
+ */
+export function HasJava(): $CancellablePromise<boolean> {
+    return $Call.ByID(2715704975);
+}
+
 export function LoadConfig(data: string): $CancellablePromise<void> {
     return $Call.ByID(1365042119, data);
 }

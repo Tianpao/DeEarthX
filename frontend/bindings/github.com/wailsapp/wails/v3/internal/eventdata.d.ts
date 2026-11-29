@@ -7,15 +7,20 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as dearth$0 from "../../../../../dex/backend/dearth/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as download$0 from "../../../../../dex/backend/download/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "modcheck_progress": dearth$0.FilterProgress;
             "pack_complete": download$0.PackCompleteEvent;
             "pack_download_progress": download$0.PackDownloadProgressEvent;
             "pack_error": download$0.PackErrorEvent;
             "pack_filter_complete": download$0.PackFilterCompleteEvent;
+            "pack_filter_error": download$0.PackErrorEvent;
             "pack_filter_progress": download$0.PackFilterProgressEvent;
             "pack_filter_start": download$0.PackFilterStartEvent;
             "pack_progress": download$0.PackProgressEvent;

@@ -41,11 +41,40 @@ func NewModCheckService() *ModCheckService {
 // CheckMods scans folderPath for client-side mods and moves them into
 // <folderPath>/.clientmod/. Returns a result for every scanned jar.
 func (s *ModCheckService) CheckMods(folderPath string) ([]ModCheckResult, error) {
+	return s.CheckModsWithProgress(folderPath, nil)
+}
+
+// FilterProgress reports actual extraction, strategy and move stages, not a timer.
+type FilterProgress struct {
+	Current int    `json:"current"`
+	Total   int    `json:"total"`
+	ModName string `json:"modName"`
+}
+
+type FilterProgressFunc func(FilterProgress)
+
+func reportFilterProgress(fn FilterProgressFunc, percent int, name string) {
+	if fn != nil {
+		fn(FilterProgress{Current: percent, Total: 100, ModName: name})
+	}
+}
+
+func extractWithProgress(extractor *modutils.FileExtractor, progress FilterProgressFunc) ([]types.FileInfo, error) {
+	return extractor.ExtractFilesInfoWithProgress(func(current, total int, name string) {
+		percent := 0
+		if total > 0 {
+			percent = current * 25 / total
+		}
+		reportFilterProgress(progress, percent, "提取模组信息: "+name)
+	})
+}
+
+func (s *ModCheckService) CheckModsWithProgress(folderPath string, progress FilterProgressFunc) ([]ModCheckResult, error) {
 	if folderPath == "" {
 		return nil, fmt.Errorf("文件夹路径不能为空")
 	}
 
-	files, err := modutils.NewFileExtractor(folderPath).ExtractFilesInfo()
+	files, err := extractWithProgress(modutils.NewFileExtractor(folderPath), progress)
 	if err != nil {
 		return nil, fmt.Errorf("提取模组信息失败: %w", err)
 	}
@@ -59,13 +88,14 @@ func (s *ModCheckService) CheckMods(folderPath string) ([]ModCheckResult, error)
 		CurseForge: boolConfig("filter.curseforge", true),
 	}
 
-	clientMods, err := RunFilterStrategies(files, config)
+	clientMods, err := RunFilterStrategiesWithProgress(files, config, progress)
 	if err != nil {
 		return nil, fmt.Errorf("识别客户端模组失败: %w", err)
 	}
 
 	// Move identified client-side mods into <folderPath>/.clientmod/
 	movePath := filepath.Join(folderPath, ".clientmod")
+	reportFilterProgress(progress, 85, "移动客户端模组")
 	modutils.NewFileOperator(movePath).MoveClientSideMods(clientMods)
 
 	clientSet := make(map[string]bool, len(clientMods))
@@ -75,6 +105,7 @@ func (s *ModCheckService) CheckMods(folderPath string) ([]ModCheckResult, error)
 
 	results := make([]ModCheckResult, 0, len(files))
 	for _, f := range files {
+		reportFilterProgress(progress, 85+len(results)*15/max(1, len(files)), filepath.Base(f.Filename))
 		r := ModCheckResult{
 			Filename:     filepath.Base(f.Filename),
 			FilePath:     f.Filename,
@@ -98,6 +129,7 @@ func (s *ModCheckService) CheckMods(folderPath string) ([]ModCheckResult, error)
 		}
 		results = append(results, r)
 	}
+	reportFilterProgress(progress, 100, "筛选完成")
 
 	return results, nil
 }
@@ -197,13 +229,34 @@ func NewModFilterService(modsPath, movePath string, config types.FilterConfig) *
 }
 
 func (s *ModFilterService) Filter() error {
-	mods, err := s.IdentifyOnly()
+	_, _, err := s.FilterWithProgress(nil)
+	return err
+}
+
+func (s *ModFilterService) FilterWithProgress(progress FilterProgressFunc) (int, int, error) {
+	files, err := extractWithProgress(s.extractor, progress)
 	if err != nil {
-		return err
+		return 0, 0, err
 	}
-	result := s.operator.MoveClientSideMods(mods)
+	mods, err := RunFilterStrategiesWithProgress(files, s.config, progress)
+	if err != nil {
+		return 0, 0, err
+	}
+	reportFilterProgress(progress, 85, "移动客户端模组")
+	result := types.MoveResult{}
+	for i, mod := range mods {
+		moved := s.operator.MoveClientSideMods([]string{mod})
+		result.Success += moved.Success
+		result.Skipped += moved.Skipped
+		result.Error += moved.Error
+		reportFilterProgress(progress, 85+(i+1)*14/len(mods), "移动: "+filepath.Base(mod))
+	}
 	slog.Info("Mod filter complete", "moved", result.Success, "skipped", result.Skipped, "errors", result.Error)
-	return nil
+	if result.Error > 0 {
+		return len(mods), result.Success, fmt.Errorf("%d 个客户端模组移动失败", result.Error)
+	}
+	reportFilterProgress(progress, 100, "筛选完成")
+	return len(mods), result.Success, nil
 }
 
 func (s *ModFilterService) IdentifyOnly() ([]string, error) {
@@ -217,9 +270,14 @@ func (s *ModFilterService) IdentifyOnly() ([]string, error) {
 // RunFilterStrategies resolves source priority and consensus without moving files.
 // Galaxy decisions take precedence; server verdicts veto lower-confidence Mixin inference.
 func RunFilterStrategies(files []types.FileInfo, config types.FilterConfig) ([]string, error) {
+	return RunFilterStrategiesWithProgress(files, config, nil)
+}
+
+func RunFilterStrategiesWithProgress(files []types.FileInfo, config types.FilterConfig, progress FilterProgressFunc) ([]string, error) {
 	var clientMods []string
 	gsDecided, skipForMixin := map[string]bool{}, map[string]bool{}
 	if config.Dexpub {
+		reportFilterProgress(progress, 25, "Galaxy 筛选")
 		filter := strategies.NewDexpubFilter()
 		mods, err := filter.Filter(files)
 		if err != nil {
@@ -237,6 +295,7 @@ func RunFilterStrategies(files []types.FileInfo, config types.FilterConfig) ([]s
 	}
 	var modrinthVerdicts map[string]types.SideVerdict
 	if config.Hashes || config.Modrinth {
+		reportFilterProgress(progress, 35, "Hash / Modrinth 筛选")
 		remaining := filterUndecided(files, gsDecided)
 		hashCh, modrinthCh := make(chan map[string]types.SideVerdict, 1), make(chan map[string]types.SideVerdict, 1)
 		if config.Hashes {
@@ -259,10 +318,12 @@ func RunFilterStrategies(files []types.FileInfo, config types.FilterConfig) ([]s
 	}
 	var fingerprints map[uint32]strategies.FingerprintMatch
 	if config.CurseForge || config.Mcmod {
+		reportFilterProgress(progress, 50, "查询 CurseForge 指纹")
 		fingerprints = strategies.ResolveFingerprints(allFingerprints(files))
 	}
 	var mcmodVerdicts, cfVerdicts map[string]types.SideVerdict
 	if config.Mcmod {
+		reportFilterProgress(progress, 60, "MCMod 筛选")
 		filter := strategies.NewMcmodFilter()
 		filter.SetSharedFingerprints(fingerprints)
 		mcmodVerdicts = filter.Verdicts(filterUndecided(files, skipForMixin))
@@ -274,6 +335,7 @@ func RunFilterStrategies(files []types.FileInfo, config types.FilterConfig) ([]s
 		}
 	}
 	if config.CurseForge {
+		reportFilterProgress(progress, 70, "CurseForge 筛选")
 		filter := strategies.NewCurseForgeFilter()
 		filter.SetSharedFingerprints(fingerprints)
 		cfVerdicts = filter.Verdicts(filterUndecided(files, skipForMixin))
@@ -292,6 +354,7 @@ func RunFilterStrategies(files []types.FileInfo, config types.FilterConfig) ([]s
 		}
 	}
 	if config.Mixins {
+		reportFilterProgress(progress, 80, "Mixin 静态检查")
 		mods, err := strategies.NewMixinFilter().Filter(filterUndecided(files, skipForMixin))
 		if err != nil {
 			slog.Error("Mixin filter error", "error", err)

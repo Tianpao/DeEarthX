@@ -155,8 +155,12 @@ watch(() => droppedFilePaths && 'value' in droppedFilePaths ? droppedFilePaths.v
                     />
                 </div>
                 <div class="tw:flex tw:items-center tw:gap-2 tw:mt-8">
-                    <a-select ref="select" :options="modeOptions" :value="selectedMode"
-                        style="width: 120px;" @select="handleModeSelect"></a-select>
+                    <a-popover :trigger="['hover', 'click']" :content="store.javaChecking ? '正在检测本机 Java 环境' : '未检测到本机java环境 请安装java'" :open="store.javaAvailable ? false : undefined">
+                        <span>
+                            <a-select ref="select" :options="modeOptions" :value="selectedMode"
+                                style="width: 120px;" @select="handleModeSelect" @dropdown-visible-change="(open: boolean) => { if (open) store.checkJava(); }"></a-select>
+                        </span>
+                    </a-popover>
                     <a-button v-if="selectedMode === 'server'" @click="openTemplateModal">
                         {{ t('home.template_select_button') }}
                     </a-button>
@@ -164,7 +168,7 @@ watch(() => droppedFilePaths && 'value' in droppedFilePaths ? droppedFilePaths.v
                 <div v-if="selectedMode === 'server'" class="tw:text-xs tw:text-gray-500 tw:mt-2">
                     {{ t('home.template_selected') }}: {{ currentTemplateName }}
                 </div>
-                <a-button :disabled="startButtonDisabled" type="primary" @click="handleStartProcess"
+                <a-button :disabled="startButtonDisabled || (selectedMode === 'server' && (!store.javaAvailable || store.javaChecking))" type="primary" @click="handleStartProcess"
                     style="margin-top: 6px">
                     {{ t('common.start') }}
                 </a-button>

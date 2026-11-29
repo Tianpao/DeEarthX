@@ -10,6 +10,38 @@ import { Create as $Create } from "@wailsio/runtime";
 import * as strategies$0 from "./strategies/models.js";
 
 /**
+ * FilterProgress reports actual extraction, strategy and move stages, not a timer.
+ */
+export class FilterProgress {
+    "current": number;
+    "total": number;
+    "modName": string;
+
+    /** Creates a new FilterProgress instance. */
+    constructor($$source: Partial<FilterProgress> = {}) {
+        if (!("current" in $$source)) {
+            this["current"] = 0;
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("modName" in $$source)) {
+            this["modName"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FilterProgress instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FilterProgress {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FilterProgress($$parsedSource as Partial<FilterProgress>);
+    }
+}
+
+/**
  * ModCheckResult is a single mod's check result returned to the frontend.
  */
 export class ModCheckResult {

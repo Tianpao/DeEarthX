@@ -33,6 +33,10 @@ func NewFileExtractor(modsPath string) *FileExtractor {
 
 // ExtractFilesInfo scans all .jar files and extracts SHA1, MurmurHash2, mixin configs, and mod metadata.
 func (fe *FileExtractor) ExtractFilesInfo() ([]types.FileInfo, error) {
+	return fe.ExtractFilesInfoWithProgress(nil)
+}
+
+func (fe *FileExtractor) ExtractFilesInfoWithProgress(progress func(current, total int, name string)) ([]types.FileInfo, error) {
 	jarFiles, err := fe.getJarFiles()
 	if err != nil {
 		return nil, err
@@ -41,7 +45,10 @@ func (fe *FileExtractor) ExtractFilesInfo() ([]types.FileInfo, error) {
 	slog.Info("FileExtractor: found jar files", "count", len(jarFiles))
 
 	files := make([]types.FileInfo, 0, len(jarFiles))
-	for _, jarFilename := range jarFiles {
+	for i, jarFilename := range jarFiles {
+		if progress != nil {
+			progress(i, len(jarFiles), jarFilename)
+		}
 		fullPath := filepath.Join(fe.modsPath, jarFilename)
 
 		fileData, err := os.ReadFile(fullPath)
@@ -58,6 +65,9 @@ func (fe *FileExtractor) ExtractFilesInfo() ([]types.FileInfo, error) {
 			Mixins:   extractMixins(fileData),
 			Infos:    extractModInfo(fileData),
 		})
+	}
+	if progress != nil {
+		progress(len(jarFiles), len(jarFiles), "模组信息提取完成")
 	}
 
 	return files, nil

@@ -57,7 +57,7 @@ export const useDeearthStore = defineStore('deearth', () => {
     function startCheck() {
         checking.value = true;
         showResults.value = false;
-        showProgress.value = false;
+        showProgress.value = true;
         results.value = [];
         progress.value = { current: 0, total: 0, percent: 0, modName: '' };
     }

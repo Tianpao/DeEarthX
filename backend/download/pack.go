@@ -75,6 +75,9 @@ func (s *ModpackService) ProcessModpack(buffer []byte, filename string, mode str
 // start kicks off the async pipeline goroutine and returns the install path.
 func (s *ModpackService) start(buffer []byte, filename string, mode string, templateID string) (string, error) {
 	if mode == ModeServer {
+		if _, err := utils.FindJava(1); err != nil {
+			return "", fmt.Errorf("未检测到本机java环境 请安装java: %w", err)
+		}
 		if _, err := modloader.TemplateDataPath(templateID); err != nil {
 			return "", err
 		}
@@ -196,10 +199,7 @@ func (s *ModpackService) runPipeline(buffer []byte, filename, mode, instanceName
 		if err := s.filterMods(installPath); err != nil {
 			// Filtering failures are non-fatal — log but continue
 			slog.Warn("mod filter failed", "error", err)
-			emitEvent("pack_filter_complete", PackFilterCompleteEvent{
-				FilteredCount: 0,
-				MovedCount:    0,
-			})
+			emitEvent("pack_filter_error", PackErrorEvent{Error: err.Error()})
 		}
 	}
 
@@ -250,20 +250,15 @@ func (s *ModpackService) filterMods(installPath string) error {
 		TotalMods: countJars(modsPath),
 	})
 
-	// Identify client-side mods first for per-mod progress reporting
-	files, err := mfs.IdentifyOnly()
-	if err == nil {
-		for i := range files {
-			emitEvent("pack_filter_progress", PackFilterProgressEvent{
-				Current: i + 1,
-				Total:   len(files),
-				ModName: filepath.Base(files[i]),
-			})
-		}
+	started := time.Now()
+	filtered, moved, err := mfs.FilterWithProgress(func(p dearth.FilterProgress) {
+		emitEvent("pack_filter_progress", PackFilterProgressEvent{Current: p.Current, Total: p.Total, ModName: p.ModName})
+	})
+	if err != nil {
+		return err
 	}
-
-	// Run the full filter (extract → identify → move)
-	return mfs.Filter()
+	emitEvent("pack_filter_complete", PackFilterCompleteEvent{FilteredCount: filtered, MovedCount: moved, Duration: time.Since(started).Milliseconds()})
+	return nil
 }
 
 // installLoader runs the appropriate modloader installation for the mode.

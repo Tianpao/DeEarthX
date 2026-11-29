@@ -6,11 +6,17 @@ import { Events } from '@wailsio/runtime';
 import { useProgressStore } from '@/stores/progress';
 import { useErrorHandler } from '@/composables/useErrorHandler';
 import * as ModpackService from '&/dex/backend/services/modpackservice';
+import { useDeearthStore } from '@/stores/deearth';
 
 export function useTaskProcessor() {
     const { t } = useI18n();
     const store = useProgressStore();
     async function handleStartProcess() {
+        await store.checkJava();
+        if (store.selectedMode === 'server' && !store.javaAvailable) {
+            message.warning('未检测到本机java环境 请安装java');
+            return;
+        }
         const actualPath = store.getActualFilePath();
 
         if (!actualPath) {
@@ -49,10 +55,19 @@ export function useTaskProcessor() {
 // App owns subscriptions so route changes cannot drop task events.
 export function useTaskEvents() {
     const store = useProgressStore();
+    const deearth = useDeearthStore();
     const { t } = useI18n();
     const { handleError } = useErrorHandler();
     const cleanups: (() => void)[] = [];
     onMounted(() => {
+        void store.checkJava();
+        cleanups.push(Events.On('modcheck_progress', (event: any) => {
+            if (deearth.checking) deearth.updateProgress(event.data);
+        }));
+        cleanups.push(Events.On('pack_filter_error', (event: any) => {
+            store.handleFilterModsError(event.data);
+            message.warning(event.data.error);
+        }));
         // --- Modpack processing events (replace Socket.IO listeners) ---
 
         cleanups.push(Events.On('pack_start', (event: any) => {

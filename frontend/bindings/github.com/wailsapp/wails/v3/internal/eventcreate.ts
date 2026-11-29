@@ -8,41 +8,47 @@ import { Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as dearth$0 from "../../../../../dex/backend/dearth/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as download$0 from "../../../../../dex/backend/download/models.js";
 
 function configure() {
     Object.freeze(Object.assign($Create.Events, {
-        "pack_complete": $$createType0,
-        "pack_download_progress": $$createType1,
-        "pack_error": $$createType2,
-        "pack_filter_complete": $$createType3,
-        "pack_filter_progress": $$createType4,
-        "pack_filter_start": $$createType5,
-        "pack_progress": $$createType6,
-        "pack_start": $$createType7,
-        "pack_step": $$createType8,
-        "server_install_complete": $$createType9,
-        "server_install_error": $$createType10,
-        "server_install_progress": $$createType11,
-        "server_install_start": $$createType12,
-        "server_install_step": $$createType13,
+        "modcheck_progress": $$createType0,
+        "pack_complete": $$createType1,
+        "pack_download_progress": $$createType2,
+        "pack_error": $$createType3,
+        "pack_filter_complete": $$createType4,
+        "pack_filter_error": $$createType3,
+        "pack_filter_progress": $$createType5,
+        "pack_filter_start": $$createType6,
+        "pack_progress": $$createType7,
+        "pack_start": $$createType8,
+        "pack_step": $$createType9,
+        "server_install_complete": $$createType10,
+        "server_install_error": $$createType11,
+        "server_install_progress": $$createType12,
+        "server_install_start": $$createType13,
+        "server_install_step": $$createType14,
     }));
 }
 
 // Private type creation functions
-const $$createType0 = download$0.PackCompleteEvent.createFrom;
-const $$createType1 = download$0.PackDownloadProgressEvent.createFrom;
-const $$createType2 = download$0.PackErrorEvent.createFrom;
-const $$createType3 = download$0.PackFilterCompleteEvent.createFrom;
-const $$createType4 = download$0.PackFilterProgressEvent.createFrom;
-const $$createType5 = download$0.PackFilterStartEvent.createFrom;
-const $$createType6 = download$0.PackProgressEvent.createFrom;
-const $$createType7 = download$0.PackStartEvent.createFrom;
-const $$createType8 = download$0.PackStepEvent.createFrom;
-const $$createType9 = download$0.ServerInstallCompleteEvent.createFrom;
-const $$createType10 = download$0.ServerInstallErrorEvent.createFrom;
-const $$createType11 = download$0.ServerInstallProgressEvent.createFrom;
-const $$createType12 = download$0.ServerInstallStartEvent.createFrom;
-const $$createType13 = download$0.ServerInstallStepEvent.createFrom;
+const $$createType0 = dearth$0.FilterProgress.createFrom;
+const $$createType1 = download$0.PackCompleteEvent.createFrom;
+const $$createType2 = download$0.PackDownloadProgressEvent.createFrom;
+const $$createType3 = download$0.PackErrorEvent.createFrom;
+const $$createType4 = download$0.PackFilterCompleteEvent.createFrom;
+const $$createType5 = download$0.PackFilterProgressEvent.createFrom;
+const $$createType6 = download$0.PackFilterStartEvent.createFrom;
+const $$createType7 = download$0.PackProgressEvent.createFrom;
+const $$createType8 = download$0.PackStartEvent.createFrom;
+const $$createType9 = download$0.PackStepEvent.createFrom;
+const $$createType10 = download$0.ServerInstallCompleteEvent.createFrom;
+const $$createType11 = download$0.ServerInstallErrorEvent.createFrom;
+const $$createType12 = download$0.ServerInstallProgressEvent.createFrom;
+const $$createType13 = download$0.ServerInstallStartEvent.createFrom;
+const $$createType14 = download$0.ServerInstallStepEvent.createFrom;
 
 configure();
