@@ -59,7 +59,7 @@ func runShellCommand(command, cwd string) ([]byte, error) {
 	si.StdOutput = windows.Handle(stdoutW.Fd())
 	si.StdErr = windows.Handle(stderrW.Fd())
 
-	cmdline, err := windows.UTF16PtrFromString("cmd.exe /C " + command)
+	cmdline, err := windows.UTF16PtrFromString("cmd.exe /S /C \"" + command + "\"")
 	if err != nil {
 		return nil, err
 	}

@@ -1,8 +1,8 @@
 package modloader
 
 import (
-	"log/slog"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,6 +31,9 @@ type Fabric struct {
 }
 
 func (f *Fabric) Setup() error {
+	if _, err := utils.JavaCommand("fabric"); err != nil {
+		return err
+	}
 	// Step 1: Download fabric-installer.jar
 	if err := f.Installer(); err != nil {
 		return fmt.Errorf("fabric installer download failed: %w", err)
@@ -95,10 +98,14 @@ func (f *Fabric) Installer() error {
 }
 
 func (f *Fabric) Install() error {
-	javaCmd := getJavaCmd()
+	javaCmd, err := utils.JavaCommand("fabric")
+	if err != nil {
+		return err
+	}
 	cmd := fmt.Sprintf("%s -jar fabric-installer.jar server -dir . -mcversion %s -loader %s", javaCmd, f.minecraft, f.loaderVersion)
 	if err := utils.ExecPromise(cmd, f.path); err != nil {
 		slog.Error("fabric install error", "error", err)
+		return fmt.Errorf("fabric install failed: %w", err)
 	}
 	return nil
 }
@@ -125,7 +132,7 @@ func (f *Fabric) libraries() error {
 	for _, lib := range serverJSON.Libraries {
 		libPath := MTP(lib.Name)
 		downloadItems = append(downloadItems, utils.DownloadOption{
-			URL:      "https://bmclapi2.bangbang93.com/maven/" + libPath,
+			URL:        "https://bmclapi2.bangbang93.com/maven/" + libPath,
 			FilePath:   filepath.Join(f.path, "libraries", libPath),
 			UseChunked: false,
 		})
@@ -151,7 +158,10 @@ func (f *Fabric) libraries() error {
 }
 
 func (f *Fabric) wshell() error {
-	javaCmd := getJavaCmd()
+	javaCmd, err := utils.JavaCommand("fabric")
+	if err != nil {
+		return err
+	}
 	cmd := fmt.Sprintf("%s -jar fabric-server-launch.jar", javaCmd)
 
 	batContent := fmt.Sprintf("@echo off\n%s", cmd)

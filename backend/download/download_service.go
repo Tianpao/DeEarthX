@@ -383,6 +383,11 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 		LoaderVersion:    loaderVersion,
 	})
 
+	if _, err := utils.JavaCommand(loader); err != nil {
+		emitInstallError(err.Error())
+		return
+	}
+
 	if autoInstall {
 		// Step 1: Install Minecraft server
 		emitEvent("server_install_step", ServerInstallStepEvent{
@@ -446,11 +451,9 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 
 // generateInstallScripts writes .bat/.sh scripts for manual server installation.
 func generateInstallScripts(loader, mcVersion, loaderVersion, installPath string) error {
-	javaCmd := "java"
-	if v := utils.GlobalConfig.GetConfigValue("javaPath"); v != nil {
-		if s, ok := v.(string); ok && s != "" {
-			javaCmd = s
-		}
+	javaCmd, err := utils.JavaCommand(loader)
+	if err != nil {
+		return err
 	}
 
 	if loader == "forge" || loader == "neoforge" {

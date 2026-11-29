@@ -1,9 +1,9 @@
 package modloader
 
 import (
-	"log/slog"
 	"archive/zip"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -42,6 +42,9 @@ type Forge struct {
 }
 
 func (f *Forge) Setup() error {
+	if _, err := utils.JavaCommand("forge"); err != nil {
+		return err
+	}
 	// Step 1: Download installer
 	if err := f.Installer(); err != nil {
 		return fmt.Errorf("forge installer download failed: %w", err)
@@ -180,9 +183,9 @@ func (f *Forge) Library() error {
 				if lib.Downloads.Artifact.Path != "" {
 					libPath := lib.Downloads.Artifact.Path
 					downloadItems = append(downloadItems, utils.DownloadOption{
-						URL:      "https://bmclapi2.bangbang93.com/maven/" + libPath,
+						URL:        "https://bmclapi2.bangbang93.com/maven/" + libPath,
 						FilePath:   filepath.Join(f.path, "libraries", libPath),
-					UseChunked: false,
+						UseChunked: false,
 					})
 				}
 			}
@@ -212,9 +215,9 @@ func (f *Forge) Library() error {
 							parsedURL, _ := url.Parse(versionJSON.Downloads.ServerMappings.URL)
 							if parsedURL != nil {
 								downloadItems = append(downloadItems, utils.DownloadOption{
-									URL:      "https://bmclapi2.bangbang93.com/" + strings.TrimPrefix(parsedURL.Path, "/"),
+									URL:        "https://bmclapi2.bangbang93.com/" + strings.TrimPrefix(parsedURL.Path, "/"),
 									FilePath:   filepath.Join(f.path, "libraries", mojPath),
-								UseChunked: false,
+									UseChunked: false,
 								})
 							}
 						}
@@ -225,9 +228,9 @@ func (f *Forge) Library() error {
 				if utils.VersionCompare(f.minecraft, "1.12.2") == 1 && profile.Data.MAPPINGS.Server != "" {
 					mappingPath := MTP(strings.Replace(profile.Data.MAPPINGS.Server, ":mappings@txt", "@zip", 1))
 					downloadItems = append(downloadItems, utils.DownloadOption{
-						URL:      "https://bmclapi2.bangbang93.com/maven/" + mappingPath,
+						URL:        "https://bmclapi2.bangbang93.com/maven/" + mappingPath,
 						FilePath:   filepath.Join(f.path, "libraries", mappingPath),
-					UseChunked: false,
+						UseChunked: false,
 					})
 				}
 			}
@@ -241,7 +244,10 @@ func (f *Forge) Library() error {
 }
 
 func (f *Forge) Install() error {
-	javaCmd := getJavaCmd()
+	javaCmd, err := utils.JavaCommand("forge")
+	if err != nil {
+		return err
+	}
 	cmd := fmt.Sprintf("%s -jar forge-%s-%s-installer.jar --installServer", javaCmd, f.minecraft, f.loaderVersion)
 
 	bmclapi := utils.GlobalConfig.GetConfigValue("mirror.bmclapi")
@@ -257,7 +263,10 @@ func (f *Forge) Install() error {
 }
 
 func (f *Forge) wshell() error {
-	javaCmd := getJavaCmd()
+	javaCmd, err := utils.JavaCommand("forge")
+	if err != nil {
+		return err
+	}
 	cmd := fmt.Sprintf("%s -jar forge-%s-%s.jar", javaCmd, f.minecraft, f.loaderVersion)
 	if utils.VersionCompare(f.minecraft, "1.10.0") == -1 {
 		cmd = fmt.Sprintf("%s -jar forge-%s-%s-%s-universal.jar", javaCmd, f.minecraft, f.loaderVersion, f.minecraft)

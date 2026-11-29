@@ -33,6 +33,9 @@ type NeoForge struct {
 }
 
 func (nf *NeoForge) Setup() error {
+	if _, err := utils.JavaCommand("neoforge"); err != nil {
+		return err
+	}
 	// Step 1: Download installer
 	if err := nf.Installer(); err != nil {
 		return fmt.Errorf("neoforge installer download failed: %w", err)

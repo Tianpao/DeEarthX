@@ -42,6 +42,9 @@ func MLSetup(ml, mcv, mlv, path string, template ...string) error {
 			return err
 		}
 	} else {
+		if _, err := utils.JavaCommand(ml); err != nil {
+			return err
+		}
 		// Step 1: Install Minecraft server
 		slog.Info("Step 1: Installing Minecraft Server")
 		minecraft := NewMinecraft(ml, mcv, mlv, path)
@@ -68,6 +71,10 @@ func MLSetup(ml, mcv, mlv, path string, template ...string) error {
 // DInstall performs a lightweight install: only downloads the installer jar
 // and writes batch/shell scripts for manual execution.
 func DInstall(ml, mcv, mlv, path string) error {
+	javaCmd, err := utils.JavaCommand(ml)
+	if err != nil {
+		return err
+	}
 	loader := NewModloader(ml, mcv, mlv, path)
 	if err := loader.Installer(); err != nil {
 		return fmt.Errorf("installer download failed: %w", err)
@@ -76,15 +83,15 @@ func DInstall(ml, mcv, mlv, path string) error {
 	var cmd string
 	switch ml {
 	case "forge", "neoforge":
-		cmd = fmt.Sprintf("java -jar forge-%s-%s-installer.jar --installServer", mcv, mlv)
+		cmd = fmt.Sprintf("%s -jar forge-%s-%s-installer.jar --installServer", javaCmd, mcv, mlv)
 	case "fabric", "fabric-loader":
 		// Write run scripts for Fabric
-		runBat := "@echo off\njava -jar fabric-server-launch.jar\n"
-		runSh := "#!/bin/bash\njava -jar fabric-server-launch.jar\n"
+		runBat := fmt.Sprintf("@echo off\n%s -jar fabric-server-launch.jar\n", javaCmd)
+		runSh := fmt.Sprintf("#!/bin/bash\n%s -jar fabric-server-launch.jar\n", javaCmd)
 		os.WriteFile(filepath.Join(path, "run.bat"), []byte(runBat), 0o644)
 		os.WriteFile(filepath.Join(path, "run.sh"), []byte(runSh), 0o644)
 
-		cmd = fmt.Sprintf("java -jar fabric-installer.jar server -dir . -mcversion %s -loader %s -downloadMinecraft", mcv, mlv)
+		cmd = fmt.Sprintf("%s -jar fabric-installer.jar server -dir . -mcversion %s -loader %s -downloadMinecraft", javaCmd, mcv, mlv)
 	}
 
 	if cmd != "" {
@@ -125,15 +132,6 @@ func cleanupInstallFiles(path string) {
 // GetAppDir returns the application data directory.
 func GetAppDir() string {
 	return utils.GetAppDir()
-}
-
-// getJavaCmd returns the Java command path from config, or "java" as default.
-func getJavaCmd() string {
-	javaPath := utils.GlobalConfig.GetConfigValue("javaPath")
-	if s, ok := javaPath.(string); ok && s != "" {
-		return s
-	}
-	return "java"
 }
 
 // parseJSON is a helper to parse JSON bytes into a target struct.
