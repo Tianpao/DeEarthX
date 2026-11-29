@@ -2,6 +2,21 @@
 
 Congratulations on generating your Wails3 application! This README will guide you through the next steps to get your project up and running.
 
+## Supported modpack imports
+
+- CurseForge ZIP (`manifest.json`)
+- Modrinth MRPACK (`modrinth.index.json`), including PCL ZIPs containing `modpack.mrpack`
+- MultiMC / Prism Launcher exported ZIP (`mmc-pack.json`, format version 1)
+
+MultiMC / Prism imports support Forge, NeoForge and Fabric. The manifest may be
+at the archive root or inside a single instance directory; game files must be
+in `.minecraft/` or `minecraft/` next to the manifest. Import the exported ZIP,
+not the standalone `mmc-pack.json`. Mods, configs and other game files are copied
+into the server instance, using the existing client-file blacklist and mod
+filtering pipeline. Launcher metadata is not copied, and existing instance
+files are preserved. Vanilla-only instances, unsupported/custom components
+(including Quilt), multiple loaders and ambiguous game directories are rejected.
+
 ## Getting Started
 
 1. Navigate to your project directory in the terminal.

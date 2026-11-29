@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -24,9 +25,10 @@ var blacklistedPaths = []string{
 
 // ZipInfo contains parsed information from a modpack ZIP.
 type ZipInfo struct {
-	ManifestType string         // "manifest.json" or "modrinth.index.json"
+	ManifestType string         // "manifest.json", "modrinth.index.json" or "mmc-pack.json"
 	ManifestData map[string]any // parsed manifest content
 	FileCount    int            // total entries in the ZIP
+	archiveRoot  string         // instance directory prefix for MultiMC exports
 }
 
 // UnzipProgress represents progress during ZIP extraction.
@@ -90,7 +92,7 @@ func ExtractMrpackFromZip(buffer []byte, filename ...string) ([]byte, error) {
 	return buffer, nil
 }
 
-// ProcessZipEntries scans a ZIP buffer for manifest.json or modrinth.index.json
+// ProcessZipEntries scans a ZIP buffer for supported modpack manifests
 // and returns parsed information about the modpack.
 func ProcessZipEntries(buffer []byte) (*ZipInfo, error) {
 	if len(buffer) == 0 {
@@ -102,7 +104,7 @@ func ProcessZipEntries(buffer []byte) (*ZipInfo, error) {
 		return nil, fmt.Errorf("failed to open zip: %w", err)
 	}
 
-	importantFiles := []string{"manifest.json", "modrinth.index.json"}
+	importantFiles := []string{"manifest.json", "modrinth.index.json", "mmc-pack.json"}
 
 	for _, f := range reader.File {
 		for _, important := range importantFiles {
@@ -132,10 +134,37 @@ func ProcessZipEntries(buffer []byte) (*ZipInfo, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("no manifest file found in modpack (expected manifest.json or modrinth.index.json)")
+	// Some launchers wrap the exported instance in a single top-level directory.
+	var candidate *zip.File
+	for _, f := range reader.File {
+		parts := strings.Split(f.Name, "/")
+		if len(parts) == 2 && parts[1] == "mmc-pack.json" && parts[0] != "" && parts[0] != "." && parts[0] != ".." && !strings.ContainsAny(parts[0], `\:`) {
+			if candidate != nil {
+				return nil, fmt.Errorf("multiple MultiMC instances in archive")
+			}
+			candidate = f
+		}
+	}
+	if candidate != nil {
+		rc, err := candidate.Open()
+		if err != nil {
+			return nil, err
+		}
+		defer rc.Close()
+		data, err := io.ReadAll(rc)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read MultiMC manifest: %w", err)
+		}
+		var manifest map[string]any
+		if err := json.Unmarshal(data, &manifest); err != nil {
+			return nil, fmt.Errorf("invalid MultiMC manifest: %w", err)
+		}
+		return &ZipInfo{ManifestType: "mmc-pack.json", ManifestData: manifest, FileCount: len(reader.File), archiveRoot: path.Dir(candidate.Name) + "/"}, nil
+	}
+	return nil, fmt.Errorf("no manifest file found in modpack (expected manifest.json, modrinth.index.json or mmc-pack.json)")
 }
 
-// UnzipOverrides extracts the overrides/ directory from a ZIP buffer into the instance directory.
+// UnzipOverrides extracts overrides/ (or the MultiMC game directory) into the instance directory.
 // Files matching the blacklist are skipped. Existing files are not overwritten.
 func UnzipOverrides(zipData []byte, instanceName string, appDir string, progressFn func(UnzipProgress)) error {
 	reader, err := zip.NewReader(bytes.NewReader(zipData), int64(len(zipData)))
@@ -145,6 +174,25 @@ func UnzipOverrides(zipData []byte, instanceName string, appDir string, progress
 
 	instancePath := filepath.Join(appDir, "instance", instanceName)
 	total := len(reader.File)
+	prefix := "overrides/"
+	if info, err := ProcessZipEntries(zipData); err == nil && info.ManifestType == "mmc-pack.json" {
+		prefix = ""
+		for _, dir := range []string{".minecraft/", "minecraft/"} {
+			candidate := info.archiveRoot + dir
+			for _, f := range reader.File {
+				if strings.HasPrefix(f.Name, candidate) {
+					if prefix != "" && prefix != candidate {
+						return fmt.Errorf("ambiguous MultiMC game directories")
+					}
+					prefix = candidate
+					break
+				}
+			}
+		}
+		if prefix == "" {
+			return fmt.Errorf("MultiMC archive has no .minecraft/ or minecraft/ directory")
+		}
+	}
 
 	for idx, f := range reader.File {
 		if progressFn != nil {
@@ -155,23 +203,26 @@ func UnzipOverrides(zipData []byte, instanceName string, appDir string, progress
 			})
 		}
 
-		// Skip non-overrides entries
-		if !strings.HasPrefix(f.Name, "overrides/") {
+		// Only extract entries in the selected game/overrides directory.
+		if !strings.HasPrefix(f.Name, prefix) {
 			continue
 		}
 
-		// Skip the overrides/ directory itself
-		if f.Name == "overrides/" {
+		// Skip the source directory itself.
+		if f.Name == prefix {
 			continue
 		}
 
-		// Skip blacklisted entries
-		if isBlacklistedEntry(f.Name) {
+		targetPath := strings.TrimPrefix(f.Name, prefix)
+		// Reject traversal and Windows path syntax before touching the filesystem.
+		if strings.ContainsAny(targetPath, `\:`) || strings.HasPrefix(targetPath, "/") || path.Clean(targetPath) == ".." || strings.HasPrefix(path.Clean(targetPath), "../") {
+			return fmt.Errorf("unsafe zip entry: %s", f.Name)
+		}
+		targetPath = path.Clean(targetPath)
+		// Apply the same client-file blacklist to all supported archive layouts.
+		if isBlacklistedEntry("overrides/" + targetPath) {
 			continue
 		}
-
-		// Compute target path (strip "overrides/" prefix)
-		targetPath := strings.TrimPrefix(f.Name, "overrides/")
 
 		if f.FileInfo().IsDir() {
 			dirPath := filepath.Join(instancePath, targetPath)

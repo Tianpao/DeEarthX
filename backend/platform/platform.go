@@ -72,6 +72,8 @@ func NewPlatform(plat string) XPlatform {
 		return NewCurseForge()
 	case "modrinth":
 		return NewModrinth()
+	case "multimc":
+		return &MultiMC{}
 	default:
 		return nil
 	}
@@ -84,6 +86,8 @@ func WhatPlatform(filename string) string {
 		return "curseforge"
 	case "modrinth.index.json":
 		return "modrinth"
+	case "mmc-pack.json":
+		return "multimc"
 	default:
 		return ""
 	}
