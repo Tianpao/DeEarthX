@@ -3,6 +3,7 @@ package utils
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -19,7 +20,7 @@ import (
 
 const (
 	DefaultChunkSize       int64 = 5 * 1024 * 1024 // 5 MB (fallback only; dynamic sizing is the default)
-	DefaultConcurrency     int   = 16              // per-file chunk concurrency
+	DefaultConcurrency     int   = 4               // per-file chunk concurrency
 	DefaultFileConcurrency int   = 16
 	WFileConcurrency       int   = 16 // file-level concurrency
 	MaxChunkRetries        int   = 3
@@ -28,24 +29,26 @@ const (
 
 type DownloadOption struct {
 	URL          string
+	FileSize     int64 // Known manifest size; small files do not need a HEAD probe.
 	FilePath     string
 	ExpectedHash string
 	UseChunked   bool  // 启用单文件分片多线程下载
 	ChunkSize    int64 // 分片大小（字节），默认 5MB
-	Concurrency  int   // 单文件分片并发数，默认 32
+	Concurrency  int   // 单文件分片并发数，默认 4
 }
 
 func NewDownloadClient() *DownloadClient {
-	// Do NOT reuse a single connection: resty's default transport enables HTTP/2
-	// keep-alive, so all concurrent chunk/file downloads to the same host get
-	// multiplexed onto ONE connection and serialize behind it. Disabling keep-alives
-	// makes every parallel request open its own fresh connection, so chunked and
-	// multi-file downloads actually run over parallel TCP connections.
+	// Reuse TCP/TLS connections. HTTP/2 multiplexes concurrent streams, rather
+	// than serializing them; disabling keep-alives adds a handshake per request.
 	client := resty.NewWithTransportSettings(&resty.TransportSettings{
-		DisableKeepAlives: true,
+		MaxIdleConns:          128,
+		MaxIdleConnsPerHost:   32,
+		MaxConnsPerHost:       32,
+		ResponseHeaderTimeout: 20 * time.Second,
 	}).
 		SetHeader("User-Agent", "DeEarthX").
-		SetRetryCount(3).
+		SetHeader("Accept-Encoding", "identity").
+		SetRetryCount(0). // Retries include body reads and validation below.
 		SetTimeout(120 * time.Second)
 	return &DownloadClient{
 		client: client,
@@ -59,6 +62,51 @@ type DownloadClient struct {
 // Download downloads a file from url to filePath with a single connection.
 // Optionally verifies SHA1 hash after download.
 func (dc *DownloadClient) Download(url, filePath string, expectedHash ...string) error {
+	return retryDownload(filePath, MaxFileRetries, func() error {
+		return dc.downloadOnce(url, filePath, expectedHash...)
+	})
+}
+
+type downloadStatusError struct {
+	code       int
+	retryAfter string
+}
+
+func (e *downloadStatusError) Error() string { return fmt.Sprintf("HTTP %d", e.code) }
+
+func retryDownload(name string, attempts int, fn func() error) error {
+	var err error
+	for attempt := 0; attempt < attempts; attempt++ {
+		err = fn()
+		if err == nil {
+			return nil
+		}
+		var status *downloadStatusError
+		if errors.As(err, &status) && status.code < 500 && status.code != 408 && status.code != 429 {
+			return err
+		}
+		if attempt+1 == attempts {
+			break
+		}
+		wait := time.Duration(1<<uint(attempt)) * time.Second
+		if status != nil {
+			if seconds, parseErr := strconv.Atoi(status.retryAfter); parseErr == nil && seconds > 0 {
+				wait = time.Duration(seconds) * time.Second
+			} else if at, parseErr := http.ParseTime(status.retryAfter); parseErr == nil && time.Until(at) > wait {
+				wait = time.Until(at)
+			}
+		}
+		if wait > time.Minute {
+			wait = time.Minute
+		}
+		slog.Warn("download retry", "file", filepath.Base(name), "attempt", attempt+2, "max", attempts, "backoff", wait, "error", err)
+		time.Sleep(wait)
+	}
+	return fmt.Errorf("%s failed after %d attempts: %w", name, attempts, err)
+}
+
+func (dc *DownloadClient) downloadOnce(url, filePath string, expectedHash ...string) error {
+	started := time.Now()
 	// Ensure parent directory exists
 	dir := filepath.Dir(filePath)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -70,17 +118,17 @@ func (dc *DownloadClient) Download(url, filePath string, expectedHash ...string)
 	// Clean up any stale temp file from a previous interrupted download
 	os.Remove(tmpPath)
 
-	resp, err := dc.client.R().Get(url)
+	resp, err := dc.client.R().SetResponseDoNotParse(true).Get(url)
 	if err != nil {
 		return fmt.Errorf("download failed for %s: %w", url, err)
-	}
-	if resp.StatusCode() >= 400 {
-		return fmt.Errorf("download failed for %s: HTTP %d", url, resp.StatusCode())
 	}
 	if resp.Body == nil {
 		return fmt.Errorf("download failed for %s: empty response body", url)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode() != http.StatusOK {
+		return &downloadStatusError{code: resp.StatusCode(), retryAfter: resp.Header().Get("Retry-After")}
+	}
 
 	// Stream the body straight to disk instead of buffering the whole file in memory
 	// (resp.Bytes() would hold e.g. a 77MB file in RAM all at once).
@@ -88,10 +136,20 @@ func (dc *DownloadClient) Download(url, filePath string, expectedHash ...string)
 	if err != nil {
 		return fmt.Errorf("failed to create file %s: %w", tmpPath, err)
 	}
-	if _, err := io.Copy(f, resp.Body); err != nil {
+	written, copyErr := io.Copy(f, resp.Body)
+	if copyErr != nil {
 		f.Close()
 		os.Remove(tmpPath) // clean up partial file on write failure
-		return fmt.Errorf("failed to write file %s: %w", tmpPath, err)
+		finalURL := url
+		expectedLength := int64(-1)
+		if resp.RawResponse != nil {
+			expectedLength = resp.RawResponse.ContentLength
+		}
+		if resp.RawResponse != nil && resp.RawResponse.Request != nil && resp.RawResponse.Request.URL != nil {
+			finalURL = resp.RawResponse.Request.URL.String()
+		}
+		return fmt.Errorf("download transfer failed for %s (source=%s final=%s received=%d expected=%d elapsed=%s): %w",
+			tmpPath, url, finalURL, written, expectedLength, time.Since(started).Round(time.Millisecond), copyErr)
 	}
 	if err := f.Close(); err != nil {
 		os.Remove(tmpPath)
@@ -134,6 +192,9 @@ func (dc *DownloadClient) ChunkedDownloadWithOptions(opts DownloadOption) error 
 	url := opts.URL
 	filePath := opts.FilePath
 	expectedHash := opts.ExpectedHash
+	if opts.FileSize > 0 && chunkCount(opts.FileSize) == 1 {
+		return dc.Download(url, filePath, expectedHash)
+	}
 
 	// Ensure parent directory exists
 	dir := filepath.Dir(filePath)
@@ -146,6 +207,9 @@ func (dc *DownloadClient) ChunkedDownloadWithOptions(opts DownloadOption) error 
 	// edge.forgecdn.net 404s on Range but redirects to mediafilez.forgecdn.net, which
 	// serves byte ranges. So we must use the resolved final URL for the range GETs.
 	headResp, err := dc.client.R().Head(url)
+	if headResp != nil && headResp.Body != nil {
+		defer headResp.Body.Close()
+	}
 	if err != nil {
 		// HEAD failed, fall back to simple download
 		return dc.Download(url, filePath, expectedHash)
@@ -178,8 +242,7 @@ func (dc *DownloadClient) ChunkedDownloadWithOptions(opts DownloadOption) error 
 		concurrency = DefaultConcurrency
 	}
 
-	// Determine chunk size: an explicit opts.ChunkSize wins; otherwise use dynamic
-	// chunk sizing so most mods (which are < 5MB) still get per-file parallelism.
+	// An explicit ChunkSize wins; otherwise reserve range requests for large files.
 	chunkSize := opts.ChunkSize
 	if chunkSize > 0 {
 		if fileSize <= chunkSize {
@@ -261,7 +324,11 @@ func (dc *DownloadClient) ChunkedDownloadWithOptions(opts DownloadOption) error 
 		errors = append(errors, err)
 	}
 
-	f.Close()
+	closeErr := f.Close()
+	if closeErr != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("failed to close download: %w", closeErr)
+	}
 
 	if len(errors) > 0 {
 		os.Remove(tmpPath)
@@ -276,7 +343,7 @@ func (dc *DownloadClient) ChunkedDownloadWithOptions(opts DownloadOption) error 
 	if expectedHash != "" {
 		if !VerifySHA1(tmpPath, expectedHash) {
 			os.Remove(tmpPath)
-			return fmt.Errorf("SHA1 verification failed for %s", filePath)
+			return dc.Download(url, filePath, expectedHash)
 		}
 	}
 
@@ -295,20 +362,15 @@ type chunkRange struct {
 	end   int64
 }
 
-// chunkCount returns the desired number of parallel chunks for a file of the given
-// size. Files under 256KB stay single-connection to avoid request overhead on tiny
-// files; everything else is split into 4-16 chunks so most mods get true two-layer
-// parallelism (many files in parallel, and each file's chunks in parallel).
+// Small mods benefit from file-level concurrency, not extra range round trips.
 func chunkCount(size int64) int {
 	switch {
-	case size < 256*1024:
+	case size <= 8*1024*1024:
 		return 1
-	case size < 4*1024*1024:
-		return 4
-	case size < 16*1024*1024:
-		return 8
+	case size < 32*1024*1024:
+		return 2
 	default:
-		return 16
+		return 4
 	}
 }
 
@@ -316,36 +378,26 @@ func chunkCount(size int64) int {
 func (dc *DownloadClient) downloadChunk(url string, f *os.File, cr chunkRange) error {
 	rangeHeader := fmt.Sprintf("bytes=%d-%d", cr.start, cr.end)
 
-	for attempt := 0; attempt < MaxChunkRetries; attempt++ {
-		if attempt > 0 {
-			// Exponential backoff for retries
-			backoff := time.Duration(1<<uint(attempt-1)) * time.Second
-			time.Sleep(backoff)
-		}
-
+	return retryDownload(rangeHeader, MaxChunkRetries, func() error {
 		resp, err := dc.client.R().
+			SetResponseDoNotParse(true).
 			SetHeader("Range", rangeHeader).
 			Get(url)
 		if err != nil {
-			continue
+			return err
 		}
-
-		// Handle 429 Too Many Requests
-		if resp.StatusCode() == http.StatusTooManyRequests {
-			retryAfter := resp.Header().Get("Retry-After")
-			waitTime := 2 * time.Second
-			if secs, err := strconv.Atoi(retryAfter); err == nil && secs > 0 {
-				waitTime = time.Duration(secs) * time.Second
-			}
-			time.Sleep(waitTime)
-			continue
+		defer resp.Body.Close()
+		if resp.StatusCode() != http.StatusPartialContent {
+			return &downloadStatusError{code: resp.StatusCode(), retryAfter: resp.Header().Get("Retry-After")}
 		}
-
-		if resp.StatusCode() != http.StatusPartialContent && resp.StatusCode() != http.StatusOK {
-			return fmt.Errorf("unexpected status %d for range %s", resp.StatusCode(), rangeHeader)
+		var start, end, total int64
+		if _, err := fmt.Sscanf(resp.Header().Get("Content-Range"), "bytes %d-%d/%d", &start, &end, &total); err != nil || start != cr.start || end != cr.end || total <= end {
+			return fmt.Errorf("invalid Content-Range: %q", resp.Header().Get("Content-Range"))
 		}
-
-		data := resp.Bytes()
+		data, err := io.ReadAll(io.LimitReader(resp.Body, cr.end-cr.start+2))
+		if err != nil {
+			return err
+		}
 		if int64(len(data)) != cr.end-cr.start+1 {
 			return fmt.Errorf("chunk size mismatch: expected %d, got %d", cr.end-cr.start+1, len(data))
 		}
@@ -356,19 +408,25 @@ func (dc *DownloadClient) downloadChunk(url string, f *os.File, cr chunkRange) e
 		}
 
 		return nil
-	}
-
-	return fmt.Errorf("chunk %s failed after %d retries", rangeHeader, MaxChunkRetries)
+	})
 }
 
-// FastDownload downloads multiple files concurrently using a worker pool.
-// For items with UseChunked=true, uses ChunkedDownloadWithOptions; otherwise simple Download.
+func (dc *DownloadClient) downloadOption(opt DownloadOption) error {
+	if opt.UseChunked {
+		return dc.ChunkedDownloadWithOptions(opt)
+	}
+	return dc.Download(opt.URL, opt.FilePath, opt.ExpectedHash)
+}
+
+// FastDownload downloads multiple files concurrently with bounded concurrency.
+// UseChunked selects range downloads for large files.
 func FastDownload(items []DownloadOption) error {
 	if len(items) == 0 {
 		return nil
 	}
 
 	client := NewDownloadClient()
+	defer client.client.Close()
 
 	var wg sync.WaitGroup
 	errCh := make(chan error, len(items))
@@ -390,17 +448,7 @@ func FastDownload(items []DownloadOption) error {
 				"file", filepath.Base(opt.FilePath),
 			)
 
-			var err error
-			if opt.UseChunked {
-				err = client.ChunkedDownloadWithOptions(opt)
-			} else {
-				hash := opt.ExpectedHash
-				if hash != "" {
-					err = client.Download(opt.URL, opt.FilePath, hash)
-				} else {
-					err = client.Download(opt.URL, opt.FilePath)
-				}
-			}
+			err := client.downloadOption(opt)
 			if err != nil {
 				slog.Error("FastDownload: file failed",
 					"file", filepath.Base(opt.FilePath),
@@ -432,13 +480,14 @@ func FastDownload(items []DownloadOption) error {
 
 // WFastDownload downloads multiple files concurrently with progress reporting and chunked download support.
 // progressFn is called each time a file completes: progressFn(total, completed, filePath)
-// By default, items will use chunked download unless UseChunked is explicitly set to false.
+// UseChunked is opt-in; small files use a single GET when their size is known.
 func WFastDownload(items []DownloadOption, progressFn func(total, completed int, name string)) error {
 	if len(items) == 0 {
 		return nil
 	}
 
 	client := NewDownloadClient()
+	defer client.client.Close()
 
 	var mu sync.Mutex
 	completed := 0
@@ -465,48 +514,7 @@ func WFastDownload(items []DownloadOption, progressFn func(total, completed int,
 				"active", len(sem),
 			)
 
-			// Default to chunked download for WFastDownload.
-			// Keep ChunkSize at 0 so each file uses dynamic chunk sizing in
-			// ChunkedDownloadWithOptions; only Concurrency gets a default.
-			useChunked := opt.UseChunked
-			if useChunked && opt.Concurrency == 0 {
-				opt.Concurrency = DefaultConcurrency
-			}
-
-			var err error
-			for attempt := 0; attempt < MaxFileRetries; attempt++ {
-				if attempt > 0 {
-					backoff := time.Duration(1<<uint(attempt-1)) * time.Second
-					slog.Warn("WFastDownload: retrying file",
-						"file", filepath.Base(opt.FilePath),
-						"attempt", attempt+1,
-						"max", MaxFileRetries,
-						"backoff", backoff,
-					)
-					time.Sleep(backoff)
-				}
-
-				if useChunked {
-					err = client.ChunkedDownloadWithOptions(opt)
-				} else {
-					hash := opt.ExpectedHash
-					if hash != "" {
-						err = client.Download(opt.URL, opt.FilePath, hash)
-					} else {
-						err = client.Download(opt.URL, opt.FilePath)
-					}
-				}
-
-				if err == nil {
-					break
-				}
-				slog.Warn("WFastDownload: file attempt failed",
-					"file", filepath.Base(opt.FilePath),
-					"attempt", attempt+1,
-					"max", MaxFileRetries,
-					"error", err,
-				)
-			}
+			err := client.downloadOption(opt)
 
 			if err != nil {
 				slog.Error("WFastDownload: file failed",

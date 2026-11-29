@@ -22,9 +22,10 @@ type Modrinth struct {
 // modrinthManifest describes the structure of a Modrinth modrinth.index.json.
 type modrinthManifest struct {
 	Files []struct {
-		Path      string   `json:"path"`
-		Downloads []string `json:"downloads"`
-		FileSize  int      `json:"fileSize"`
+		Path      string            `json:"path"`
+		Downloads []string          `json:"downloads"`
+		FileSize  int               `json:"fileSize"`
+		Hashes    map[string]string `json:"hashes"`
 	} `json:"files"`
 	Dependencies map[string]string `json:"dependencies"`
 }
@@ -87,9 +88,11 @@ func (m *Modrinth) DownloadFile(manifest map[string]any, path string, progressFn
 		unpath := filepath.Join(path, e.Path)
 
 		downloadItems = append(downloadItems, utils.DownloadOption{
-			URL:        url,
-			FilePath:   unpath,
-			UseChunked: true,
+			URL:          url,
+			FileSize:     int64(e.FileSize),
+			ExpectedHash: e.Hashes["sha1"],
+			FilePath:     unpath,
+			UseChunked:   true,
 		})
 	}
 

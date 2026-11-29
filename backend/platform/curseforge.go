@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"dex/backend/utils"
 
@@ -16,13 +17,17 @@ import (
 const CurseForgeAPIKey = "$2a$10$ydk0TLDG/Gc6uPMdz7mad.iisj2TaMDytVcIW4gcVP231VKngLBKy"
 
 func NewCurseForge() *CurseForge {
+	urls := GetMirrorUrls()
 	return &CurseForge{
-		urls:   GetMirrorUrls(),
+		urls:   urls,
 		apiKey: CurseForgeAPIKey,
 		client: resty.New().
-			SetBaseURL("https://api.curseforge.com").
+			SetBaseURL(urls.CurseForgeURL).
 			SetHeader("User-Agent", "DeEarthX").
 			SetHeader("x-api-key", CurseForgeAPIKey).
+			SetTimeout(30*time.Second).
+			SetRetryCount(2).
+			AddRetryConditions(resty.RetryConditionStatusTooManyRequests, resty.RetryConditionStatus5XX).
 			SetHeader("Content-Type", "application/json"),
 	}
 }
@@ -36,8 +41,8 @@ type CurseForge struct {
 // curseForgeManifest describes the structure of a CurseForge modpack manifest.json.
 type curseForgeManifest struct {
 	Minecraft struct {
-		Version     string `json:"version"`
-		ModLoaders  []struct {
+		Version    string `json:"version"`
+		ModLoaders []struct {
 			ID string `json:"id"`
 		} `json:"modLoaders"`
 	} `json:"minecraft"`
@@ -52,6 +57,11 @@ type curseForgeFileResponse struct {
 	Data []struct {
 		FileName    string  `json:"fileName"`
 		DownloadURL *string `json:"downloadUrl"`
+		FileLength  int64   `json:"fileLength"`
+		Hashes      []struct {
+			Value string `json:"value"`
+			Algo  int    `json:"algo"`
+		} `json:"hashes"`
 	} `json:"data"`
 }
 
@@ -106,6 +116,7 @@ func (cf *CurseForge) DownloadFile(manifest map[string]any, path string, progres
 
 	// POST to CurseForge API to get file download metadata
 	resp, err := cf.client.R().
+		SetRetryAllowNonIdempotent(true). // This POST only reads file metadata.
 		SetBody(map[string]any{"fileIds": fileIDs}).
 		Post("v1/mods/files")
 	if err != nil {
@@ -131,11 +142,20 @@ func (cf *CurseForge) DownloadFile(manifest map[string]any, path string, progres
 		unpath := filepath.Join(path, "mods", e.FileName)
 		// Replace official CDN domain with mirror URL
 		url := strings.Replace(*e.DownloadURL, "https://edge.forgecdn.net", cf.urls.CurseForgeDurl, 1)
+		hash := ""
+		for _, h := range e.Hashes {
+			if h.Algo == 1 {
+				hash = h.Value
+				break
+			}
+		}
 
 		downloadItems = append(downloadItems, utils.DownloadOption{
-			URL:        url,
-			FilePath:   unpath,
-			UseChunked: true,
+			URL:          url,
+			FileSize:     e.FileLength,
+			ExpectedHash: hash,
+			FilePath:     unpath,
+			UseChunked:   true,
 		})
 	}
 
