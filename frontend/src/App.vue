@@ -7,6 +7,7 @@ import { useSettingStore } from '@/stores';
 import TitleBar from '@/components/TitleBar.vue';
 import { useTaskEvents } from '@/composables/useTaskProcessor';
 import { useDownloadEvents } from '@/composables/useDownload';
+import ProductionOrb from '@/components/ProductionOrb.vue';
 
 useTaskEvents();
 useDownloadEvents();
@@ -112,6 +113,7 @@ const theme = ref({
                     </router-view>
                 </div>
             </div>
+            <ProductionOrb />
         </div>
     </a-config-provider>
 </template>

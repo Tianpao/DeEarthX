@@ -179,28 +179,13 @@ export const useProgressStore = defineStore('progress', () => {
         startButtonDisabled.value = false;
         taskCompletedAt.value = Date.now();
 
-        // 设置 8 秒后自动重置
-        autoResetTimerId = setTimeout(() => {
-            resetState();
-        }, 8000);
+        // Keep the completed task available from the orb until the next task.
+        uploadDisabled.value = false;
     }
 
     // 检查是否需要恢复或重置状态（在组件挂载时调用）
     function checkAndRestoreState() {
-        // 如果任务完成超过 8 秒，重置状态
-        if (taskCompletedAt.value > 0 && Date.now() - taskCompletedAt.value >= 8000) {
-            resetState();
-            return;
-        }
-
-        // 如果任务刚完成不久，设置剩余时间的自动重置
-        if (taskCompletedAt.value > 0 && Date.now() - taskCompletedAt.value < 8000) {
-            if (autoResetTimerId) clearTimeout(autoResetTimerId);
-            const remainingTime = 8000 - (Date.now() - taskCompletedAt.value);
-            autoResetTimerId = setTimeout(() => {
-                resetState();
-            }, remainingTime);
-        }
+        // Completed task details remain available until explicitly replaced.
     }
 
     // 进度更新方法

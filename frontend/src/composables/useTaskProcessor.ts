@@ -11,30 +11,33 @@ import { useDeearthStore } from '@/stores/deearth';
 export function useTaskProcessor() {
     const { t } = useI18n();
     const store = useProgressStore();
+    let starting = false;
     async function handleStartProcess() {
-        await store.checkJava();
-        if (store.selectedMode === 'server' && !store.javaAvailable) {
-            message.warning('未检测到本机java环境 请安装java');
-            return;
-        }
-        const actualPath = store.getActualFilePath();
-
-        if (!actualPath) {
-            message.warning(t('home.please_select_file'));
-            return;
-        }
-
-        store.startTask();
-
+        if (starting || store.isProcessing) return;
+        starting = true;
         try {
-            // Call the Wails binding directly — no HTTP, no Socket.IO
-            await ModpackService.ProcessModpackFromPath(
-                actualPath, store.selectedMode, store.selectedMode === 'server' ? store.selectedTemplate : '0'
-            );
-        } catch (error: any) {
-            console.error('Failed to start modpack processing:', error);
-            message.error(t('home.request_failed'));
-            store.resetState();
+            await store.checkJava();
+            if (store.selectedMode === 'server' && !store.javaAvailable) {
+                message.warning('未检测到本机java环境 请安装java');
+                return;
+            }
+            const actualPath = store.getActualFilePath();
+            if (!actualPath) {
+                message.warning(t('home.please_select_file'));
+                return;
+            }
+            store.startTask();
+            try {
+                await ModpackService.ProcessModpackFromPath(
+                    actualPath, store.selectedMode, store.selectedMode === 'server' ? store.selectedTemplate : '0'
+                );
+            } catch (error: any) {
+                console.error('Failed to start modpack processing:', error);
+                message.error(t('home.request_failed'));
+                store.resetState();
+            }
+        } finally {
+            starting = false;
         }
     }
 

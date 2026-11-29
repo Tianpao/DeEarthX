@@ -7,10 +7,12 @@ import GalaxyView from "../views/GalaxyView.vue";
 import DeEarthView from "../views/DeEarthView.vue";
 import TemplateView from "../views/TemplateView.vue";
 import DownloadView from "../views/DownloadView.vue";
+import ProductionView from "../views/ProductionView.vue";
 
 const router = createRouter({
     history: createWebHistory(),
     routes: [
+        { path: '/production', component: ProductionView },
         {
             path: "/",
             component: Main,
