@@ -374,6 +374,19 @@ func loaderDisplayName(loader string) string {
 // performInstall runs the actual installation in a goroutine, emitting Wails events for progress.
 func performInstall(loader, mcVersion, loaderVersion, installPath string, autoInstall bool) {
 	startTime := time.Now()
+	progress := func(total, completed int, name string) {
+		percent := 100
+		if total > 0 {
+			percent = completed * 100 / total
+		}
+		label := ""
+		if name != "" {
+			label = filepath.Base(name)
+		}
+		emitEvent("server_install_progress", ServerInstallProgressEvent{
+			Step: label, Progress: percent,
+		})
+	}
 
 	// Emit start event
 	emitEvent("server_install_start", ServerInstallStartEvent{
@@ -397,6 +410,7 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 		})
 
 		minecraft := modloader.NewMinecraft(loader, mcVersion, loaderVersion, installPath)
+		minecraft.SetProgress(progress)
 		if err := minecraft.Setup(); err != nil {
 			emitInstallError(err.Error())
 			return
@@ -411,6 +425,7 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 		})
 
 		ml := modloader.NewModloader(loader, mcVersion, loaderVersion, installPath)
+		ml.SetProgress(progress)
 		if err := ml.Setup(); err != nil {
 			emitInstallError(err.Error())
 			return
@@ -424,6 +439,7 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 		})
 
 		ml := modloader.NewModloader(loader, mcVersion, loaderVersion, installPath)
+		ml.SetProgress(progress)
 		if err := ml.Installer(); err != nil {
 			emitInstallError(err.Error())
 			return

@@ -18,9 +18,6 @@ export function useDownload() {
     serverInstallProgress, serverInstallInfo
   } = storeToRefs(store);
 
-  // Store event listener cleanup functions
-  const cleanups: (() => void)[] = [];
-
   function startInstall() {
     if (!store.canInstall) return;
 
@@ -45,6 +42,33 @@ export function useDownload() {
 
   onMounted(() => {
     store.checkAndRestoreState();
+    if (store.mcVersions.length === 0) {
+      store.fetchMcVersions();
+      store.fetchForgePromos();
+    }
+  });
+
+  return {
+    mcVersions, selectedMcVersion, loadingMcVersions,
+    availableLoaders, selectedLoader,
+    loaderVersions, selectedLoaderVersion, loadingLoaderVersions,
+    autoInstall, installPath,
+    installing, installCompleted,
+    serverInstallProgress, serverInstallInfo,
+    handleMcVersionChange: store.handleMcVersionChange,
+    handleLoaderChange: store.handleLoaderChange,
+    getForgeBadge: store.getForgeBadge,
+    canInstall: store.canInstall,
+    startInstall, resetState
+  };
+}
+
+export function useDownloadEvents() {
+  const store = useDownloadStore();
+  const { t } = useI18n();
+  const cleanups: (() => void)[] = [];
+  onMounted(() => {
+    store.checkAndRestoreState();
 
     // Set up Wails event listeners (replaces Socket.IO listeners)
     cleanups.push(Events.On('server_install_start', (event: any) => {
@@ -66,12 +90,6 @@ export function useDownload() {
     cleanups.push(Events.On('server_install_error', (event: any) => {
       store.handleServerInstallError(event.data?.error || t('download.install_error'));
     }));
-
-    // Fetch initial data
-    if (store.mcVersions.length === 0) {
-      store.fetchMcVersions();
-      store.fetchForgePromos();
-    }
   });
 
   onUnmounted(() => {
@@ -79,18 +97,4 @@ export function useDownload() {
     cleanups.forEach(fn => fn());
     cleanups.length = 0;
   });
-
-  return {
-    mcVersions, selectedMcVersion, loadingMcVersions,
-    availableLoaders, selectedLoader,
-    loaderVersions, selectedLoaderVersion, loadingLoaderVersions,
-    autoInstall, installPath,
-    installing, installCompleted,
-    serverInstallProgress, serverInstallInfo,
-    handleMcVersionChange: store.handleMcVersionChange,
-    handleLoaderChange: store.handleLoaderChange,
-    getForgeBadge: store.getForgeBadge,
-    canInstall: store.canInstall,
-    startInstall, resetState
-  };
 }

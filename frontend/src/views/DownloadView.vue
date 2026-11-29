@@ -164,7 +164,7 @@ const loaderLabels: Record<string, string> = {
           </div>
 
           <div v-if="serverInstallProgress.display && !installCompleted" class="tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4">
-            <div class="tw:mb-3 tw:text-sm tw:font-medium tw:text-slate-800">{{ t('download.install_progress') }}</div>
+            <div class="tw:mb-3 tw:text-sm tw:font-medium tw:text-slate-800">{{ t('home.download_progress') }}</div>
             <a-progress :percent="serverInstallProgress.percent" :status="serverInstallProgress.status" />
             <div v-if="serverInstallInfo.currentStep" class="tw:mt-2 tw:text-xs tw:text-slate-500">
               {{ serverInstallInfo.currentStep }}

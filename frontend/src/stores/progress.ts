@@ -72,6 +72,7 @@ export const useProgressStore = defineStore('progress', () => {
 
     // 步骤项
     const stepItems = computed<Required<StepsProps>['items']>(() => [
+        { title: t('home.preparing_file') },
         { title: t('home.step1_title'), description: t('home.step1_desc') },
         { title: t('home.step2_title'), description: t('home.step2_desc') },
         { title: t('home.step3_title'), description: t('home.step3_desc') },
@@ -103,6 +104,11 @@ export const useProgressStore = defineStore('progress', () => {
     }
 
     function startTask() {
+        if (autoResetTimerId) clearTimeout(autoResetTimerId);
+        taskCompletedAt.value = 0;
+        resetProgress();
+        unzipProgress.value.display = true;
+        downloadProgress.value.display = true;
         isProcessing.value = true;
         showSteps.value = true;
         startButtonDisabled.value = true;
@@ -160,6 +166,7 @@ export const useProgressStore = defineStore('progress', () => {
     }
 
     function completeTask() {
+        if (autoResetTimerId) clearTimeout(autoResetTimerId);
         isProcessing.value = false;
         startButtonDisabled.value = false;
         taskCompletedAt.value = Date.now();
@@ -178,14 +185,9 @@ export const useProgressStore = defineStore('progress', () => {
             return;
         }
 
-        // 如果任务正在进行中但已经过去太长时间（超过 10 分钟），也重置
-        if (isProcessing.value && startTime.value > 0 && Date.now() - startTime.value > 600000) {
-            resetState();
-            return;
-        }
-
         // 如果任务刚完成不久，设置剩余时间的自动重置
         if (taskCompletedAt.value > 0 && Date.now() - taskCompletedAt.value < 8000) {
+            if (autoResetTimerId) clearTimeout(autoResetTimerId);
             const remainingTime = 8000 - (Date.now() - taskCompletedAt.value);
             autoResetTimerId = setTimeout(() => {
                 resetState();
@@ -195,22 +197,16 @@ export const useProgressStore = defineStore('progress', () => {
 
     // 进度更新方法
     function updateUnzipProgress(result: { current: number; total: number }) {
-        unzipProgress.value.percent = Math.round((result.current / result.total) * 100);
+        unzipProgress.value.percent = result.total > 0 ? Math.floor((result.current / result.total) * 100) : 100;
         if (result.current === result.total) {
             unzipProgress.value.status = 'success';
-            setTimeout(() => {
-                unzipProgress.value.display = false;
-            }, 2000);
         }
     }
 
     function updateDownloadProgress(result: { index: number; total: number }) {
-        downloadProgress.value.percent = Math.round((result.index / result.total) * 100);
+        downloadProgress.value.percent = result.total > 0 ? Math.floor((result.index / result.total) * 100) : 100;
         if (downloadProgress.value.percent === 100) {
             downloadProgress.value.status = 'success';
-            setTimeout(() => {
-                downloadProgress.value.display = false;
-            }, 2000);
         }
     }
 
@@ -257,10 +253,7 @@ export const useProgressStore = defineStore('progress', () => {
         serverInstallInfo.value.duration = result.duration;
         serverInstallInfo.value.message = t('home.server_install_completed');
         serverInstallProgress.value = { status: 'success', percent: 100, display: true };
-        currentStep.value++;
-        setTimeout(() => {
-            serverInstallProgress.value.display = false;
-        }, 8000);
+        currentStep.value = 4;
     }
 
     function handleServerInstallError(result: any) {
@@ -297,9 +290,6 @@ export const useProgressStore = defineStore('progress', () => {
         filterModsInfo.value.movedCount = result.movedCount;
         filterModsInfo.value.duration = result.duration;
         filterModsProgress.value = { status: 'success', percent: 100, display: true };
-        setTimeout(() => {
-            filterModsProgress.value.display = false;
-        }, 8000);
     }
 
     function handleFilterModsError(result: any) {

@@ -482,6 +482,9 @@ func FastDownload(items []DownloadOption) error {
 // progressFn is called each time a file completes: progressFn(total, completed, filePath)
 // UseChunked is opt-in; small files use a single GET when their size is known.
 func WFastDownload(items []DownloadOption, progressFn func(total, completed int, name string)) error {
+	if progressFn != nil {
+		progressFn(len(items), 0, "")
+	}
 	if len(items) == 0 {
 		return nil
 	}

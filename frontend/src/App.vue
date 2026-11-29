@@ -5,6 +5,11 @@ import { useMenu } from '@/composables/useMenu';
 import { useDragDrop } from '@/composables/useDragDrop';
 import { useSettingStore } from '@/stores';
 import TitleBar from '@/components/TitleBar.vue';
+import { useTaskEvents } from '@/composables/useTaskProcessor';
+import { useDownloadEvents } from '@/composables/useDownload';
+
+useTaskEvents();
+useDownloadEvents();
 
 /**
  * 页面进入动画 —— 渐显放大：新页面从小尺寸淡入并放大到正常

@@ -13,6 +13,7 @@ import (
 type XModloader interface {
 	Setup() error
 	Installer() error
+	SetProgress(func(total, completed int, name string))
 }
 
 // NewModloader returns the appropriate XModloader implementation for the given loader type.

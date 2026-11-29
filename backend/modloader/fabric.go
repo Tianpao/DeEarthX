@@ -24,6 +24,7 @@ func NewFabric(mcv, mlv, path string) XModloader {
 }
 
 type Fabric struct {
+	downloadProgress
 	minecraft     string
 	loaderVersion string
 	path          string
@@ -90,7 +91,7 @@ func (f *Fabric) Installer() error {
 
 	filePath := filepath.Join(f.path, "fabric-installer.jar")
 	// Use chunked download for the installer jar
-	if err := utils.NewDownloadClient().Download(downloadURL, filePath); err != nil {
+	if err := f.download(downloadURL, filePath); err != nil {
 		return fmt.Errorf("failed to download fabric installer: %w", err)
 	}
 
@@ -138,7 +139,7 @@ func (f *Fabric) libraries() error {
 		})
 	}
 
-	if err := utils.WFastDownload(downloadItems, nil); err != nil {
+	if err := f.downloadFiles(downloadItems); err != nil {
 		return err
 	}
 

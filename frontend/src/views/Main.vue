@@ -91,8 +91,7 @@ const ringStatus = computed(() => {
 // 注意：store 里的 stepItems 是 Pinia 解包后的普通数组，不是 ref
 const slimSteps = computed(() => stepItems.map((s: any) => ({ ...s, description: undefined })));
 
-// 综合总进度：按 5 个步骤分段（parse/extract/filter/install/complete），
-// 再用当前正在进行的阶段百分比在段内细分
+// 按阶段估算总进度；并行的解压和下载取平均，完成事件前不显示 100%。
 const overallPercent = computed(() => {
     if (isDoneTask.value) return 100;
     if (isErrorTask.value) {
@@ -100,13 +99,11 @@ const overallPercent = computed(() => {
             .find(p => p.value.status === 'exception');
         return err ? err.value.percent : 0;
     }
-    const stage = Math.max(1, Math.min(5, store.currentStep));
-    const base = ((stage - 1) / 5) * 100;
-    const actives = [
-        uploadProgress, unzipProgress, downloadProgress, serverInstallProgress, filterModsProgress
-    ];
-    const current = actives.find(p => p.value.display)?.value.percent ?? 0;
-    return Math.min(100, Math.floor(base + current / 5));
+    const stage = Math.max(0, Math.min(4, store.currentStep));
+    const current = stage === 1
+        ? (unzipProgress.value.percent + downloadProgress.value.percent) / 2
+        : stage === 2 ? filterModsProgress.value.percent : 0;
+    return Math.min(99, Math.floor(stage * 20 + current / 5));
 });
 
 // 监听拖放，无效文件时提示

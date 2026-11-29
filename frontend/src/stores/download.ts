@@ -168,6 +168,9 @@ export const useDownloadStore = defineStore('download', () => {
   }
 
   function handleServerInstallStart(data: any) {
+    installing.value = true;
+    installCompleted.value = false;
+    serverInstallProgress.value = { status: 'active', percent: 0, display: true };
     serverInstallInfo.value = {
       modpackName: data.modpackName || '',
       minecraftVersion: data.minecraftVersion || '',
@@ -185,6 +188,8 @@ export const useDownloadStore = defineStore('download', () => {
   }
 
   function handleServerInstallStep(data: any) {
+    serverInstallProgress.value.percent = 0;
+    serverInstallInfo.value.message = '';
     serverInstallInfo.value.currentStep = data.step || '';
     serverInstallInfo.value.stepIndex = data.stepIndex || 0;
     serverInstallInfo.value.totalSteps = data.totalSteps || 0;
@@ -193,7 +198,7 @@ export const useDownloadStore = defineStore('download', () => {
 
   function handleServerInstallProgress(data: any) {
     if (data.progress !== undefined) serverInstallProgress.value.percent = data.progress;
-    if (data.message) serverInstallInfo.value.message = data.message;
+    serverInstallInfo.value.message = data.step || '';
   }
 
   function handleServerInstallComplete(data: any) {

@@ -34,11 +34,11 @@ const (
 )
 
 // Total steps in the pipeline (reported via pack_step events).
-//   1. 解析整合包   (parse)
-//   2. 解压 overrides + 下载 mod (concurrent)
-//   3. 过滤客户端 mod (filter)
-//   4. 安装加载器    (install)
-//   5. 完成          (complete)
+//  1. 解析整合包   (parse)
+//  2. 解压 overrides + 下载 mod (concurrent)
+//  3. 过滤客户端 mod (filter)
+//  4. 安装加载器    (install)
+//  5. 完成          (complete)
 const totalSteps = 5
 
 // ProcessModpackFromPath reads a modpack file from disk and runs the full pipeline.
@@ -186,6 +186,9 @@ func (s *ModpackService) runPipeline(buffer []byte, filename, mode, instanceName
 		fail("下载 mod 失败", downloadErr)
 		return
 	}
+	// Empty manifests/overrides also finish these phases without per-file callbacks.
+	emitEvent("pack_progress", PackProgressEvent{Step: "解压 overrides", Progress: 100})
+	emitEvent("pack_download_progress", PackDownloadProgressEvent{Total: 0, Completed: 0})
 
 	// --- Phase 4: Filter client-side mods (skip for MC <= 1.12.2) ---
 	if utils.VersionCompare(info.Minecraft, "1.12.2") == 1 {

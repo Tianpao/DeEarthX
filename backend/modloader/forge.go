@@ -35,6 +35,7 @@ func NewForge(mcv, mlv, path string) *Forge {
 }
 
 type Forge struct {
+	downloadProgress
 	minecraft     string
 	loaderVersion string
 	path          string
@@ -119,19 +120,18 @@ func (f *Forge) Installer() error {
 	}
 
 	// Use chunked download for the installer jar
-	downloadClient := utils.NewDownloadClient()
 	if expectedHash != "" {
-		if err := downloadClient.Download(fullURL, filePath, expectedHash); err != nil {
+		if err := f.download(fullURL, filePath, expectedHash); err != nil {
 			// Hash verification failed, retry once
 			slog.Warn("Forge installer hash verification failed, deleting and retrying")
 			os.Remove(filePath)
 
-			if err := downloadClient.Download(fullURL, filePath, expectedHash); err != nil {
+			if err := f.download(fullURL, filePath, expectedHash); err != nil {
 				return fmt.Errorf("forge installer hash verification failed after retry: %w", err)
 			}
 		}
 	} else {
-		if err := downloadClient.Download(fullURL, filePath); err != nil {
+		if err := f.download(fullURL, filePath); err != nil {
 			return fmt.Errorf("failed to download forge installer: %w", err)
 		}
 	}
@@ -240,7 +240,7 @@ func (f *Forge) Library() error {
 	// Deduplicate download items
 	downloadItems = dedupDownloadItems(downloadItems)
 
-	return utils.WFastDownload(downloadItems, nil)
+	return f.downloadFiles(downloadItems)
 }
 
 func (f *Forge) Install() error {
