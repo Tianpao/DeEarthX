@@ -121,7 +121,7 @@ const loaderLabels: Record<string, string> = {
                   <p class="tw:mt-1 tw:text-xs tw:leading-5 tw:text-slate-500">
                     {{ t('download.option_manual_script_desc') }}
                     <template v-if="selectedLoader === 'forge' || selectedLoader === 'neoforge'">
-                      (install_forge.sh/bat, install_forge_china.sh/bat<span v-if="selectedMcVersion < '1.16.5'">, run.sh</span>)
+                      (install_forge.sh/bat, install_china.sh/bat<span v-if="selectedMcVersion < '1.16.5'">, run.sh</span>)
                     </template>
                     <template v-else>
                       (install.sh/bat, run.sh/bat)

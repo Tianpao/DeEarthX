@@ -478,16 +478,6 @@ func generateInstallScripts(loader, mcVersion, loaderVersion, installPath string
 			if err := nf.WriteChinaScripts(); err != nil {
 				return err
 			}
-			// Keep the existing download-page filenames as working aliases.
-			for _, ext := range []string{"bat", "sh"} {
-				data, err := os.ReadFile(filepath.Join(installPath, "install_china."+ext))
-				if err != nil {
-					return err
-				}
-				if err := os.WriteFile(filepath.Join(installPath, "install_forge_china."+ext), data, 0o755); err != nil {
-					return err
-				}
-			}
 		}
 		installerJar := fmt.Sprintf("forge-%s-%s-installer.jar", mcVersion, loaderVersion)
 		basicCmd := fmt.Sprintf("%s -jar %s --installServer", javaCmd, installerJar)
@@ -505,16 +495,16 @@ func generateInstallScripts(loader, mcVersion, loaderVersion, installPath string
 			return err
 		}
 
-		// install_forge_china.bat
-		installForgeChinaBat := fmt.Sprintf("@echo off\n%s\necho Install Successfully, Press any key to exit!\npause\n", chinaCmd)
+		// install_china.bat / install_china.sh. NeoForge already wrote these via
+		// WriteChinaScripts (bootstrapper-based), so only plain Forge writes here.
 		if loader != "neoforge" {
-			if err := os.WriteFile(filepath.Join(installPath, "install_forge_china.bat"), []byte(installForgeChinaBat), 0o644); err != nil {
+			installChinaBat := fmt.Sprintf("@echo off\n%s\necho Install Successfully, Press any key to exit!\npause\n", chinaCmd)
+			if err := os.WriteFile(filepath.Join(installPath, "install_china.bat"), []byte(installChinaBat), 0o644); err != nil {
 				return err
 			}
 
-			// install_forge_china.sh
-			installForgeChinaSh := fmt.Sprintf("#!/bin/bash\n%s\n", chinaCmd)
-			if err := os.WriteFile(filepath.Join(installPath, "install_forge_china.sh"), []byte(installForgeChinaSh), 0o644); err != nil {
+			installChinaSh := fmt.Sprintf("#!/bin/bash\n%s\n", chinaCmd)
+			if err := os.WriteFile(filepath.Join(installPath, "install_china.sh"), []byte(installChinaSh), 0o644); err != nil {
 				return err
 			}
 		}
