@@ -396,7 +396,7 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 		LoaderVersion:    loaderVersion,
 	})
 
-	if _, err := utils.JavaCommand(loader); err != nil {
+	if _, err := utils.JavaCommand(); err != nil {
 		emitInstallError(err.Error())
 		return
 	}
@@ -467,7 +467,7 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 
 // generateInstallScripts writes .bat/.sh scripts for manual server installation.
 func generateInstallScripts(loader, mcVersion, loaderVersion, installPath string) error {
-	javaCmd, err := utils.JavaCommand(loader)
+	javaCmd, err := utils.JavaCommand()
 	if err != nil {
 		return err
 	}

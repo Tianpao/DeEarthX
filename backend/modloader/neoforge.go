@@ -41,7 +41,7 @@ type NeoForge struct {
 }
 
 func (nf *NeoForge) Setup() error {
-	if _, err := utils.JavaCommand("neoforge"); err != nil {
+	if _, err := utils.JavaCommand(); err != nil {
 		return err
 	}
 	// Step 1: Download installer
@@ -78,7 +78,7 @@ func neoForgeMirrorCommand(java, installer string, windows bool) string {
 // Install overrides Forge.Install: NeoForge's --mirror alone does not rewrite
 // artifact URLs in modern installers.
 func (nf *NeoForge) Install() error {
-	java, err := utils.JavaCommand("neoforge")
+	java, err := utils.JavaCommand()
 	if err != nil {
 		return err
 	}

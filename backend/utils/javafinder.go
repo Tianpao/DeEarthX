@@ -125,13 +125,11 @@ func parseJavaMajor(output string) (int, error) {
 	return strconv.Atoi(major)
 }
 
+const MinJavaMajor = 17
+
 // JavaCommand returns the discovered executable quoted for the host shell.
-func JavaCommand(loader string) (string, error) {
-	minMajor := 1
-	if loader == "forge" || loader == "neoforge" {
-		minMajor = 17
-	}
-	path, err := FindJava(minMajor)
+func JavaCommand() (string, error) {
+	path, err := FindJava(MinJavaMajor)
 	if err != nil {
 		return "", err
 	}

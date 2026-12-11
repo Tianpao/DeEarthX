@@ -75,7 +75,7 @@ func (s *ModpackService) ProcessModpack(buffer []byte, filename string, mode str
 // start kicks off the async pipeline goroutine and returns the install path.
 func (s *ModpackService) start(buffer []byte, filename string, mode string, templateID string) (string, error) {
 	if mode == ModeServer {
-		if _, err := utils.FindJava(1); err != nil {
+		if _, err := utils.FindJava(utils.MinJavaMajor); err != nil {
 			return "", fmt.Errorf("未检测到本机java环境 请安装java: %w", err)
 		}
 		if _, err := modloader.TemplateDataPath(templateID); err != nil {

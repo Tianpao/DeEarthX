@@ -43,7 +43,7 @@ type Forge struct {
 }
 
 func (f *Forge) Setup() error {
-	if _, err := utils.JavaCommand("forge"); err != nil {
+	if _, err := utils.JavaCommand(); err != nil {
 		return err
 	}
 	// Step 1: Download installer
@@ -244,7 +244,7 @@ func (f *Forge) Library() error {
 }
 
 func (f *Forge) Install() error {
-	javaCmd, err := utils.JavaCommand("forge")
+	javaCmd, err := utils.JavaCommand()
 	if err != nil {
 		return err
 	}
@@ -263,7 +263,7 @@ func (f *Forge) Install() error {
 }
 
 func (f *Forge) wshell() error {
-	javaCmd, err := utils.JavaCommand("forge")
+	javaCmd, err := utils.JavaCommand()
 	if err != nil {
 		return err
 	}

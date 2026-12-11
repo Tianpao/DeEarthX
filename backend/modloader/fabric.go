@@ -32,7 +32,7 @@ type Fabric struct {
 }
 
 func (f *Fabric) Setup() error {
-	if _, err := utils.JavaCommand("fabric"); err != nil {
+	if _, err := utils.JavaCommand(); err != nil {
 		return err
 	}
 	// Step 1: Download fabric-installer.jar
@@ -99,7 +99,7 @@ func (f *Fabric) Installer() error {
 }
 
 func (f *Fabric) Install() error {
-	javaCmd, err := utils.JavaCommand("fabric")
+	javaCmd, err := utils.JavaCommand()
 	if err != nil {
 		return err
 	}
@@ -159,7 +159,7 @@ func (f *Fabric) libraries() error {
 }
 
 func (f *Fabric) wshell() error {
-	javaCmd, err := utils.JavaCommand("fabric")
+	javaCmd, err := utils.JavaCommand()
 	if err != nil {
 		return err
 	}

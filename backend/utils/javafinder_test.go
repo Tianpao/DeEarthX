@@ -60,7 +60,7 @@ func TestFindJavaSearchOrderAndMinimum(t *testing.T) {
 		{"nested Minecraft runtime", map[string]int{pathJava: 8, programJava: 11, runtimeJava: 21}, 17, runtimeJava},
 		{"only old Java rejected", map[string]int{pathJava: 8, programJava: 11, runtimeJava: 16}, 17, ""},
 		{"no Java", map[string]int{}, 17, ""},
-		{"Fabric accepts Java 8", map[string]int{pathJava: 8, programJava: 17}, 1, pathJava},
+		{"minimum 1 accepts Java 8", map[string]int{pathJava: 8, programJava: 17}, 1, pathJava},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			probe := func(path string) (int, error) {

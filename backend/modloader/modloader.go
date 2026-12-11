@@ -43,7 +43,7 @@ func MLSetup(ml, mcv, mlv, path string, template ...string) error {
 			return err
 		}
 	} else {
-		if _, err := utils.JavaCommand(ml); err != nil {
+		if _, err := utils.JavaCommand(); err != nil {
 			return err
 		}
 		// Step 1: Install Minecraft server
@@ -72,7 +72,7 @@ func MLSetup(ml, mcv, mlv, path string, template ...string) error {
 // DInstall performs a lightweight install: only downloads the installer jar
 // and writes batch/shell scripts for manual execution.
 func DInstall(ml, mcv, mlv, path string) error {
-	javaCmd, err := utils.JavaCommand(ml)
+	javaCmd, err := utils.JavaCommand()
 	if err != nil {
 		return err
 	}

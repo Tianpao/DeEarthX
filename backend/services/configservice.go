@@ -4,9 +4,9 @@ import "dex/backend/utils"
 
 type ConfigService struct{ backend *utils.ConfigService }
 
-// HasJava checks for any runnable local Java; loader-specific requirements are checked during installation.
+// HasJava checks for a runnable local Java meeting the minimum requirement.
 func (s *ConfigService) HasJava() bool {
-	_, err := utils.FindJava(1)
+	_, err := utils.FindJava(utils.MinJavaMajor)
 	return err == nil
 }
 
