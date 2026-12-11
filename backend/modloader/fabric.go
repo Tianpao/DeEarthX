@@ -1,8 +1,11 @@
 package modloader
 
 import (
+	"archive/zip"
+	"bytes"
+	"errors"
 	"fmt"
-	"log/slog"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,131 +34,66 @@ type Fabric struct {
 	client        *resty.Client
 }
 
+type fabricLibrary struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+	SHA1 string `json:"sha1"`
+	Size int64  `json:"size"`
+}
+
+type fabricServerProfile struct {
+	MainClass string          `json:"mainClass"`
+	Libraries []fabricLibrary `json:"libraries"`
+}
+
 func (f *Fabric) Setup() error {
-	if _, err := utils.JavaCommand(); err != nil {
-		return err
-	}
-	// Step 1: Download fabric-installer.jar
-	if err := f.Installer(); err != nil {
-		return fmt.Errorf("fabric installer download failed: %w", err)
-	}
+	bmclapi := utils.GlobalConfig.GetConfigValue("mirror.bmclapi") == true
 
-	// Step 2: Download libraries (if BMCLAPI mirror is enabled)
-	bmclapi := utils.GlobalConfig.GetConfigValue("mirror.bmclapi")
-	if bmclapi == true {
-		if err := f.libraries(); err != nil {
-			return fmt.Errorf("fabric libraries download failed: %w", err)
-		}
+	metaBase := "https://meta.fabricmc.net/v2/versions/loader"
+	mavenBase := "https://maven.fabricmc.net/"
+	if bmclapi {
+		metaBase = "https://bmclapi2.bangbang93.com/fabric-meta/v2/versions/loader"
+		mavenBase = "https://bmclapi2.bangbang93.com/maven/"
 	}
 
-	// Step 3: Run fabric installer
-	if err := f.Install(); err != nil {
-		return fmt.Errorf("fabric install failed: %w", err)
-	}
-
-	// Step 4: Write shell scripts
-	if err := f.wshell(); err != nil {
-		return fmt.Errorf("fabric shell script generation failed: %w", err)
-	}
-
-	return nil
-}
-
-func (f *Fabric) Installer() error {
-	// Fetch latest stable installer URL from fabric-meta
-	resp, err := f.client.R().Get("fabric-meta/v2/versions/installer")
-	if err != nil {
-		return fmt.Errorf("failed to fetch fabric installer versions: %w", err)
-	}
-
-	var installers []struct {
-		URL    string `json:"url"`
-		Stable bool   `json:"stable"`
-	}
-
-	if err := parseJSON(resp.Bytes(), &installers); err != nil {
-		return fmt.Errorf("failed to parse fabric installer versions: %w", err)
-	}
-
-	downloadURL := ""
-	for _, inst := range installers {
-		if inst.Stable {
-			downloadURL = inst.URL
-			break
-		}
-	}
-
-	if downloadURL == "" {
-		return fmt.Errorf("no stable fabric installer found")
-	}
-
-	filePath := filepath.Join(f.path, "fabric-installer.jar")
-	// Use chunked download for the installer jar
-	if err := f.download(downloadURL, filePath); err != nil {
-		return fmt.Errorf("failed to download fabric installer: %w", err)
-	}
-
-	return nil
-}
-
-func (f *Fabric) Install() error {
-	javaCmd, err := utils.JavaCommand()
+	resp, err := f.client.R().Get(fmt.Sprintf("%s/%s/%s/server/json", metaBase, f.minecraft, f.loaderVersion))
 	if err != nil {
 		return err
 	}
-	cmd := fmt.Sprintf("%s -jar fabric-installer.jar server -dir . -mcversion %s -loader %s", javaCmd, f.minecraft, f.loaderVersion)
-	if err := utils.ExecPromise(cmd, f.path); err != nil {
-		slog.Error("fabric install error", "error", err)
-		return fmt.Errorf("fabric install failed: %w", err)
-	}
-	return nil
-}
 
-func (f *Fabric) libraries() error {
-	// Fetch server profile JSON
-	url := fmt.Sprintf("fabric-meta/v2/versions/loader/%s/%s/server/json", f.minecraft, f.loaderVersion)
-	resp, err := f.client.R().Get(url)
-	if err != nil {
-		return fmt.Errorf("failed to fetch fabric server json: %w", err)
+	var profile fabricServerProfile
+	if err := parseJSON(resp.Bytes(), &profile); err != nil {
+		return err
+	}
+	if profile.MainClass == "" || len(profile.Libraries) == 0 {
+		return fmt.Errorf("no fabric server profile for minecraft %s loader %s", f.minecraft, f.loaderVersion)
 	}
 
-	var serverJSON struct {
-		Libraries []struct {
-			Name string `json:"name"`
-		} `json:"libraries"`
-	}
-
-	if err := parseJSON(resp.Bytes(), &serverJSON); err != nil {
-		return fmt.Errorf("failed to parse fabric server json: %w", err)
-	}
-
-	var downloadItems []utils.DownloadOption
-	for _, lib := range serverJSON.Libraries {
-		libPath := MTP(lib.Name)
-		downloadItems = append(downloadItems, utils.DownloadOption{
-			URL:        "https://bmclapi2.bangbang93.com/maven/" + libPath,
-			FilePath:   filepath.Join(f.path, "libraries", libPath),
-			UseChunked: false,
+	items := make([]utils.DownloadOption, 0, len(profile.Libraries))
+	classPath := make([]string, 0, len(profile.Libraries))
+	for _, lib := range profile.Libraries {
+		name := MTP(lib.Name)
+		url := mavenBase + name
+		if !bmclapi && lib.URL != "" {
+			url = strings.TrimSuffix(lib.URL, "/") + "/" + name
+		}
+		items = append(items, utils.DownloadOption{
+			URL:          url,
+			FileSize:     lib.Size,
+			FilePath:     filepath.Join(f.path, "libraries", filepath.FromSlash(name)),
+			ExpectedHash: lib.SHA1,
 		})
+		classPath = append(classPath, "libraries/"+name)
 	}
-
-	if err := f.downloadFiles(downloadItems); err != nil {
+	if err := f.downloadFiles(items); err != nil {
 		return err
 	}
 
-	// Verify downloaded files
-	bmclapi := utils.GlobalConfig.GetConfigValue("mirror.bmclapi")
-	if bmclapi == true {
-		verifiedCount := 0
-		for _, item := range downloadItems {
-			if _, err := os.Stat(item.FilePath); err == nil {
-				verifiedCount++
-			}
-		}
-		slog.Info("Fabric library verification", "verified", verifiedCount, "total", len(downloadItems))
+	if err := f.writeLaunchJar(profile.MainClass, classPath); err != nil {
+		return err
 	}
 
-	return nil
+	return f.wshell()
 }
 
 func (f *Fabric) wshell() error {
@@ -163,19 +101,108 @@ func (f *Fabric) wshell() error {
 	if err != nil {
 		return err
 	}
-	cmd := fmt.Sprintf("%s -jar fabric-server-launch.jar", javaCmd)
-
-	batContent := fmt.Sprintf("@echo off\n%s", cmd)
-	shContent := fmt.Sprintf("#!/bin/bash\n%s", cmd)
-
-	if err := os.WriteFile(filepath.Join(f.path, "run.bat"), []byte(batContent), 0o644); err != nil {
+	bat := fmt.Sprintf("@echo off\r\ncd /d \"%%~dp0\"\r\n%s -jar fabric-server-launch.jar nogui\r\npause\r\n", javaCmd)
+	sh := fmt.Sprintf("#!/bin/sh\ncd -- \"$(dirname -- \"$0\")\"\nexec %s -jar fabric-server-launch.jar nogui\n", javaCmd)
+	if err := os.WriteFile(filepath.Join(f.path, "run.bat"), []byte(bat), 0o644); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(f.path, "run.sh"), []byte(shContent), 0o644)
+	return os.WriteFile(filepath.Join(f.path, "run.sh"), []byte(sh), 0o644)
 }
 
-// MTP converts a Maven coordinate string to a file system path.
-// e.g., "net.fabricmc:fabric-loader:0.15.0" -> "net/fabricmc/fabric-loader/0.15.0/fabric-loader-0.15.0.jar"
+func (f *Fabric) writeLaunchJar(launchMainClass string, classPath []string) error {
+	mainClass := "net.fabricmc.loader.impl.launch.server.FabricServerLauncher"
+	loaderJar := filepath.Join(f.path, "libraries", filepath.FromSlash(MTP("net.fabricmc:fabric-loader:"+f.loaderVersion)))
+	if got := readJarMainClass(loaderJar); got != "" {
+		mainClass = got
+	}
+
+	var manifest bytes.Buffer
+	writeAttr := func(name, value string) {
+		line := name + ": " + value
+		limit := 72
+		for len(line) > limit {
+			manifest.WriteString(line[:limit] + "\r\n ")
+			line = line[limit:]
+			limit = 71
+		}
+		manifest.WriteString(line + "\r\n")
+	}
+	writeAttr("Manifest-Version", "1.0")
+	writeAttr("Main-Class", mainClass)
+	writeAttr("Class-Path", strings.Join(classPath, " "))
+	manifest.WriteString("\r\n")
+
+	var jar bytes.Buffer
+	zw := zip.NewWriter(&jar)
+	w, _ := zw.Create("META-INF/MANIFEST.MF")
+	w.Write(manifest.Bytes())
+	w, _ = zw.Create("fabric-server-launch.properties")
+	w.Write([]byte("launch.mainClass=" + launchMainClass + "\n"))
+	zw.Close()
+
+	if err := os.WriteFile(filepath.Join(f.path, "fabric-server-launch.jar"), jar.Bytes(), 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(f.path, "fabric-server-launcher.properties"), []byte("serverJar=server.jar\n"), 0o644)
+}
+
+func readJarMainClass(jarPath string) string {
+	r, err := zip.OpenReader(jarPath)
+	if err != nil {
+		return ""
+	}
+	defer r.Close()
+
+	for _, file := range r.File {
+		if !strings.EqualFold(file.Name, "META-INF/MANIFEST.MF") {
+			continue
+		}
+		rc, err := file.Open()
+		if err != nil {
+			return ""
+		}
+		data, err := io.ReadAll(rc)
+		rc.Close()
+		if err != nil {
+			return ""
+		}
+
+		text := strings.ReplaceAll(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n ", "")
+		for _, line := range strings.Split(text, "\n") {
+			key, value, ok := strings.Cut(line, ":")
+			if ok && strings.EqualFold(strings.TrimSpace(key), "Main-Class") {
+				return strings.TrimSpace(value)
+			}
+		}
+		return ""
+	}
+
+	return ""
+}
+
+func (f *Fabric) Installer() error {
+	resp, err := f.client.R().Get("fabric-meta/v2/versions/installer")
+	if err != nil {
+		return err
+	}
+
+	var installers []struct {
+		URL    string `json:"url"`
+		Stable bool   `json:"stable"`
+	}
+	if err := parseJSON(resp.Bytes(), &installers); err != nil {
+		return err
+	}
+
+	for _, inst := range installers {
+		if inst.Stable {
+			return f.download(inst.URL, filepath.Join(f.path, "fabric-installer.jar"))
+		}
+	}
+
+	return errors.New("no stable fabric installer found")
+}
+
 func MTP(coord string) string {
 	mjp := strings.Trim(coord, "[]")
 	atParts := strings.SplitN(mjp, "@", 2)

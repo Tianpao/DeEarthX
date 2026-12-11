@@ -38,6 +38,10 @@ func (m *Minecraft) Setup() error {
 		return err
 	}
 
+	if m.loader == "fabric" || m.loader == "fabric-loader" {
+		return m.fabricSetup()
+	}
+
 	bmclapi := utils.GlobalConfig.GetConfigValue("mirror.bmclapi")
 	if bmclapi != true {
 		return nil
@@ -46,8 +50,6 @@ func (m *Minecraft) Setup() error {
 	switch m.loader {
 	case "forge", "neoforge":
 		return m.forgeSetup()
-	case "fabric", "fabric-loader":
-		return m.fabricSetup()
 	}
 
 	return nil
@@ -166,10 +168,67 @@ func (m *Minecraft) forgeSetup() error {
 
 func (m *Minecraft) fabricSetup() error {
 	mcpath := filepath.Join(m.path, "server.jar")
-	return m.download(
-		"https://bmclapi2.bangbang93.com/version/"+m.minecraft+"/server",
-		mcpath,
-	)
+	if info, err := os.Stat(mcpath); err == nil && info.Size() > 0 {
+		return nil
+	}
+
+	url := "https://bmclapi2.bangbang93.com/version/" + m.minecraft + "/server"
+	if utils.GlobalConfig.GetConfigValue("mirror.bmclapi") != true {
+		official, err := m.officialServerURL()
+		if err != nil {
+			return err
+		}
+		url = official
+	}
+	return m.download(url, mcpath)
+}
+
+func (m *Minecraft) officialServerURL() (string, error) {
+	resp, err := m.client.R().Get("https://launchermeta.mojang.com/mc/game/version_manifest_v2.json")
+	if err != nil {
+		return "", fmt.Errorf("failed to fetch minecraft version manifest: %w", err)
+	}
+
+	var manifest struct {
+		Versions []struct {
+			ID  string `json:"id"`
+			URL string `json:"url"`
+		} `json:"versions"`
+	}
+	if err := parseJSON(resp.Bytes(), &manifest); err != nil {
+		return "", fmt.Errorf("failed to parse minecraft version manifest: %w", err)
+	}
+
+	versionURL := ""
+	for _, version := range manifest.Versions {
+		if version.ID == m.minecraft {
+			versionURL = version.URL
+			break
+		}
+	}
+	if versionURL == "" {
+		return "", fmt.Errorf("minecraft version %s not found", m.minecraft)
+	}
+
+	resp, err = m.client.R().Get(versionURL)
+	if err != nil {
+		return "", fmt.Errorf("failed to fetch minecraft version json: %w", err)
+	}
+
+	var versionJSON struct {
+		Downloads struct {
+			Server struct {
+				URL string `json:"url"`
+			} `json:"server"`
+		} `json:"downloads"`
+	}
+	if err := parseJSON(resp.Bytes(), &versionJSON); err != nil {
+		return "", fmt.Errorf("failed to parse minecraft version json: %w", err)
+	}
+	if versionJSON.Downloads.Server.URL == "" {
+		return "", fmt.Errorf("minecraft %s has no server download", m.minecraft)
+	}
+	return versionJSON.Downloads.Server.URL, nil
 }
 
 // readZipFile reads the contents of a file from a zip archive.
