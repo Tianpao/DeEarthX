@@ -45,6 +45,9 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@vue/compiler-sfc@3.5.39)(pinia@3.0.4(typescript@5.6.2)(vue@3.5.39(typescript@5.6.2)))(rolldown@1.1.5)(vite@8.1.4(jiti@2.7.0)(yaml@2.9.0))(vue@3.5.39(typescript@5.6.2))
     devDependencies:
+      '@antdv-next/tailwind':
+        specifier: ^1.1.2
+        version: 1.1.2(tailwindcss@4.3.2)
       '@vitejs/plugin-vue':
         specifier: ^6.0.7
         version: 6.0.7(vite@8.1.4(jiti@2.7.0)(yaml@2.9.0))(vue@3.5.39(typescript@5.6.2))
@@ -86,6 +89,11 @@ packages:
     resolution: {integrity: sha512-Ul4me4fx72VqA9xPYf9JVjlHq1PXO4JWGJGDtr9vPZfZYowFWDMjd7NeME1APYrJosVTMbJsArRMURbEGwbliA==}
     peerDependencies:
       vue: '>=3.2.0'
+
+  '@antdv-next/tailwind@1.1.2':
+    resolution: {integrity: sha512-c26r6TPOcm+HGz1jCX9Ad0zOjhYvOKDsFlzo0j76/D7fWEkMEK3VPFOKX0xIxA6eHbSCw7/ldoYvWUe9jSFrKQ==}
+    peerDependencies:
+      tailwindcss: '>=3.0.0'
 
   '@babel/generator@8.0.0':
     resolution: {integrity: sha512-NT9NrVwJsbSV6Y2FSstWa71EETOnzrjkL5/wX3D2mYHtKM+qvqB1DvR4D0Setb/gDBsHzRICifwEWMO8CnTF6g==}
@@ -1342,6 +1350,10 @@ snapshots:
       '@ant-design/icons-svg': 4.6.0
       '@v-c/util': 1.4.4(vue@3.5.39(typescript@5.6.2))
       vue: 3.5.39(typescript@5.6.2)
+
+  '@antdv-next/tailwind@1.1.2(tailwindcss@4.3.2)':
+    dependencies:
+      tailwindcss: 4.3.2
 
   '@babel/generator@8.0.0':
     dependencies:

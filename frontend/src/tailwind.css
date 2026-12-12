@@ -5,8 +5,18 @@
  * - base: Tailwind Preflight + Antdv Next reset
  * - antd: Antdv Next 组件样式（<a-style-provider layer> 使用 zeroRuntime，样式来自 antd.css）
  * - utilities: Tailwind 工具类（tw:*）
+ *
+ * 官方推荐的 token 映射（@antdv-next/tailwind 的 compat.css，命名空间安全入口）：
+ * 让工具类直接复用 Ant Design 的运行时 CSS 变量，主题切换后自动跟随。
+ * 以 `ant-` 命名空间隔离，不会覆盖 Tailwind 原生 utility：
+ *   颜色   tw:bg-ant-primary      tw:color-ant-text-secondary
+ *   间距   tw:p-ant-lg            tw:mt-ant-sm
+ *   圆角   tw:rounded-ant-lg      tw:shadow-ant-card
+ *   字号   tw:text-ant-h1
+ * 文档：https://www.antdv-next.com/docs/vue/tailwindcss
  */
 @import "tailwindcss" prefix(tw);
+@import "@antdv-next/tailwind/compat.css";
 
 @import "antdv-next/dist/reset.css" layer(base);
 @import "antdv-next/dist/antd.css" layer(antd);
