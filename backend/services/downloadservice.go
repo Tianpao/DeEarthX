@@ -22,6 +22,12 @@ func (s *DownloadService) FetchNeoForgeVersions(version string) ([]download.NeoF
 func (s *DownloadService) FetchFabricVersions(version string) ([]download.FabricVersionEntry, error) {
 	return s.backend.FetchFabricVersions(version)
 }
+func (s *DownloadService) FetchServerVersions(project string) ([]string, error) {
+	return s.backend.FetchServerVersions(project)
+}
+func (s *DownloadService) FetchServerBuilds(project, version string) ([]download.ServerBuildEntry, error) {
+	return s.backend.FetchServerBuilds(project, version)
+}
 func (s *DownloadService) StartInstall(loader, mcVersion, loaderVersion string, autoInstall bool) (string, error) {
 	return s.backend.StartInstall(loader, mcVersion, loaderVersion, autoInstall)
 }

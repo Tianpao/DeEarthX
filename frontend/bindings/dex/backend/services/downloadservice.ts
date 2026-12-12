@@ -29,6 +29,14 @@ export function FetchNeoForgeVersions(version: string): $CancellablePromise<down
     return $Call.ByID(3308850581, version);
 }
 
+export function FetchServerBuilds(project: string, version: string): $CancellablePromise<download$0.ServerBuildEntry[] | null> {
+    return $Call.ByID(1863430863, project, version);
+}
+
+export function FetchServerVersions(project: string): $CancellablePromise<string[] | null> {
+    return $Call.ByID(3359341955, project);
+}
+
 export function StartInstall(loader: string, mcVersion: string, loaderVersion: string, autoInstall: boolean): $CancellablePromise<string> {
     return $Call.ByID(2711364208, loader, mcVersion, loaderVersion, autoInstall);
 }

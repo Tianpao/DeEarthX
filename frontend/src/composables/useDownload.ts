@@ -19,8 +19,9 @@ export function useDownload() {
 
   const {
     mcVersions, selectedMcVersion, loadingMcVersions,
-    availableLoaders, selectedLoader,
-    loaderVersions, selectedLoaderVersion, loadingLoaderVersions,
+    availableLoaders, selectedLoader, directDownload,
+    loaderVersions, selectedLoaderVersion, loadingLoaderVersions, loaderVersionsError,
+    canInstall,
     autoInstall, installPath,
     installing, installCompleted,
     serverInstallProgress, serverInstallInfo
@@ -36,10 +37,8 @@ export function useDownload() {
       selectedLoader.value,
       selectedMcVersion.value,
       selectedLoaderVersion.value,
-      autoInstall.value
-    ).then(res => {
-      if (res) installPath.value = res;
-    }).catch(error => {
+      !directDownload.value && autoInstall.value
+    ).catch(error => {
       store.handleServerInstallError(errorText(error) || t('download.install_error'));
     });
   }
@@ -56,17 +55,19 @@ export function useDownload() {
     }
   });
 
+  onMounted(store.fetchServerVersions);
+
   return {
     mcVersions, selectedMcVersion, loadingMcVersions,
-    availableLoaders, selectedLoader,
-    loaderVersions, selectedLoaderVersion, loadingLoaderVersions,
+    availableLoaders, selectedLoader, directDownload,
+    loaderVersions, selectedLoaderVersion, loadingLoaderVersions, loaderVersionsError,
     autoInstall, installPath,
     installing, installCompleted,
     serverInstallProgress, serverInstallInfo,
     handleMcVersionChange: store.handleMcVersionChange,
-    handleLoaderChange: store.handleLoaderChange,
+    fetchLoaderVersions: store.fetchLoaderVersions,
     getForgeBadge: store.getForgeBadge,
-    canInstall: store.canInstall,
+    canInstall,
     startInstall, resetState
   };
 }

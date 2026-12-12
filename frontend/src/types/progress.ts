@@ -58,4 +58,5 @@ export interface LoaderVersion {
     installerPath?: string;
     stable?: boolean;
     latest?: boolean;
+    channel?: string;
 }

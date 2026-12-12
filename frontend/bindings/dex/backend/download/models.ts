@@ -137,6 +137,12 @@ export interface PackStepEvent {
     "totalSteps": number;
 }
 
+export interface ServerBuildEntry {
+    "version": string;
+    "latest": boolean;
+    "channel"?: string;
+}
+
 /**
  * ServerInstallCompleteEvent is emitted when the install finishes successfully.
  */

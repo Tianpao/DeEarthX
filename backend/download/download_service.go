@@ -338,6 +338,10 @@ func (s *DownloadService) StartInstall(loader, mcVersion, loaderVersion string, 
 	if loader == "" || mcVersion == "" || loaderVersion == "" {
 		return "", fmt.Errorf("missing required parameters: loader, mcVersion, loaderVersion")
 	}
+	isServerJar := serverProjectURL(loader) != ""
+	if isServerJar && (!serverMinecraftVersion.MatchString(mcVersion) || !serverBuildNumber.MatchString(loaderVersion)) {
+		return "", fmt.Errorf("invalid Minecraft version or build number")
+	}
 
 	name := loaderDisplayName(loader)
 	timestamp := fmt.Sprintf("%d", time.Now().UnixMilli())[6:10] // same as TS: Date.now().toString().substring(6, 10)
@@ -350,7 +354,7 @@ func (s *DownloadService) StartInstall(loader, mcVersion, loaderVersion string, 
 	}
 
 	// Launch async install goroutine
-	go performInstall(loader, mcVersion, loaderVersion, installPath, autoInstall)
+	go s.performInstall(loader, mcVersion, loaderVersion, installPath, autoInstall)
 
 	return installPath, nil
 }
@@ -366,13 +370,19 @@ func loaderDisplayName(loader string) string {
 		return "NeoForge"
 	case "fabric", "fabric-loader":
 		return "Fabric"
+	case "paper":
+		return "Paper"
+	case "purpur":
+		return "Purpur"
+	case "folia":
+		return "Folia"
 	default:
 		return loader
 	}
 }
 
 // performInstall runs the actual installation in a goroutine, emitting Wails events for progress.
-func performInstall(loader, mcVersion, loaderVersion, installPath string, autoInstall bool) {
+func (s *DownloadService) performInstall(loader, mcVersion, loaderVersion, installPath string, autoInstall bool) {
 	startTime := time.Now()
 	progress := func(total, completed int, name string) {
 		percent := 100
@@ -396,12 +406,15 @@ func performInstall(loader, mcVersion, loaderVersion, installPath string, autoIn
 		LoaderVersion:    loaderVersion,
 	})
 
-	if _, err := utils.JavaCommand(); err != nil {
+	if serverProjectURL(loader) != "" {
+		if err := s.downloadServerJar(loader, mcVersion, loaderVersion, installPath, progress); err != nil {
+			emitInstallError(err.Error())
+			return
+		}
+	} else if _, err := utils.JavaCommand(); err != nil {
 		emitInstallError(err.Error())
 		return
-	}
-
-	if autoInstall {
+	} else if autoInstall {
 		// Step 1: Install Minecraft server
 		emitEvent("server_install_step", ServerInstallStepEvent{
 			Step:       "安装 Minecraft 服务端",

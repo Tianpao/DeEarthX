@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { MinecraftVersion, LoaderVersion, ProgressStatus, ServerInstallInfo } from '@/types/progress';
 import * as DownloadService from '&/dex/backend/services/downloadservice';
+import { errorText } from '@/composables/useErrorHandler';
 
 function compareVersion(a: string, b: string): number {
   const pa = a.split('.').map(Number);
@@ -20,6 +21,12 @@ function isVersionLessThan(a: string, b: string): boolean {
 }
 
 const SPECIAL_FORGE_VERSIONS = ['1.16.5', '1.18.2', '1.19.2', '1.20.1'];
+const SERVER_PROJECTS = ['paper', 'purpur', 'folia'] as const;
+type ServerProject = typeof SERVER_PROJECTS[number];
+
+function isServerProject(loader: string): loader is ServerProject {
+  return SERVER_PROJECTS.some(project => project === loader);
+}
 
 function getAvailableLoaders(mcVersion: string): string[] {
   if (isVersionLessThan(mcVersion, '1.2.2')) return [];
@@ -43,14 +50,27 @@ export const useDownloadStore = defineStore('download', () => {
   const selectedMcVersion = ref('');
   const loadingMcVersions = ref(false);
 
-  const availableLoaders = ref<string[]>([]);
   const selectedLoader = ref('');
+  const directDownload = computed(() => isServerProject(selectedLoader.value));
+  const serverVersions = ref<Partial<Record<ServerProject, Set<string>>>>({});
+  const availableLoaders = computed(() => {
+    const version = selectedMcVersion.value;
+    if (!version) return [];
+    return [
+      ...getAvailableLoaders(version),
+      ...SERVER_PROJECTS.filter(project =>
+        project === selectedLoader.value || (serverVersions.value[project]?.has(version) ?? true)
+      ),
+    ];
+  });
 
   const forgePromos = ref<Record<string, { latest?: string; recommended?: string }>>({});
 
   const loaderVersions = ref<LoaderVersion[]>([]);
   const selectedLoaderVersion = ref('');
   const loadingLoaderVersions = ref(false);
+  const loaderVersionsError = ref('');
+  let loaderRequest = 0;
 
   const autoInstall = ref(true);
 
@@ -73,7 +93,9 @@ export const useDownloadStore = defineStore('download', () => {
   const taskCompletedAt = ref<number>(0);
 
   const canInstall = computed(() =>
-    !!selectedMcVersion.value && !!selectedLoader.value && !!selectedLoaderVersion.value
+    !installing.value && !installCompleted.value && !loadingLoaderVersions.value &&
+    !!selectedMcVersion.value && !!selectedLoader.value &&
+    loaderVersions.value.some(version => version.version === selectedLoaderVersion.value)
   );
 
   // Fetch methods — now using Wails bindings instead of HTTP
@@ -97,19 +119,21 @@ export const useDownloadStore = defineStore('download', () => {
     } catch { forgePromos.value = {}; }
   }
 
-  function handleMcVersionChange() {
-    selectedLoaderVersion.value = '';
-    loaderVersions.value = [];
-    const available = getAvailableLoaders(selectedMcVersion.value);
-    availableLoaders.value = available;
-    selectedLoader.value = getDefaultLoader(selectedMcVersion.value, available);
-    if (selectedMcVersion.value && selectedLoader.value) fetchLoaderVersions();
+  async function fetchServerVersions() {
+    await Promise.all(SERVER_PROJECTS.map(async project => {
+      try {
+        const versions = await DownloadService.FetchServerVersions(project);
+        if (versions) serverVersions.value[project] = new Set(versions);
+      } catch {
+        // Keep the project selectable; the build endpoint can still be used.
+      }
+    }));
   }
 
-  function handleLoaderChange() {
-    selectedLoaderVersion.value = '';
-    loaderVersions.value = [];
-    if (selectedMcVersion.value && selectedLoader.value) fetchLoaderVersions();
+  function handleMcVersionChange() {
+    const version = selectedMcVersion.value;
+    selectedLoader.value = version ? getDefaultLoader(version, getAvailableLoaders(version)) : '';
+    fetchLoaderVersions();
   }
 
   function sortLoaderVersions(loader: string) {
@@ -131,22 +155,36 @@ export const useDownloadStore = defineStore('download', () => {
   }
 
   async function fetchLoaderVersions() {
-    if (!selectedMcVersion.value || !selectedLoader.value) return;
+    const request = ++loaderRequest;
+    const mcVersion = selectedMcVersion.value;
+    const loader = selectedLoader.value;
+    selectedLoaderVersion.value = '';
+    loaderVersions.value = [];
+    loaderVersionsError.value = '';
+    if (!mcVersion || !loader) {
+      loadingLoaderVersions.value = false;
+      return;
+    }
     loadingLoaderVersions.value = true;
     try {
-      let data: any;
-      switch (selectedLoader.value) {
-        case 'forge': data = await DownloadService.FetchForgeVersions(selectedMcVersion.value); break;
-        case 'neoforge': data = await DownloadService.FetchNeoForgeVersions(selectedMcVersion.value); break;
-        case 'fabric': data = await DownloadService.FetchFabricVersions(selectedMcVersion.value); break;
-        default: return;
+      let data: LoaderVersion[] | null;
+      switch (loader) {
+        case 'forge': data = await DownloadService.FetchForgeVersions(mcVersion); break;
+        case 'neoforge': data = await DownloadService.FetchNeoForgeVersions(mcVersion); break;
+        case 'fabric': data = await DownloadService.FetchFabricVersions(mcVersion); break;
+        default:
+          if (!isServerProject(loader)) return;
+          data = await DownloadService.FetchServerBuilds(loader, mcVersion);
       }
-      if (Array.isArray(data)) {
-        loaderVersions.value = data as LoaderVersion[];
-        sortLoaderVersions(selectedLoader.value);
+      if (request === loaderRequest && Array.isArray(data)) {
+        loaderVersions.value = data;
+        if (!isServerProject(loader)) sortLoaderVersions(loader);
       }
-    } catch { loaderVersions.value = []; }
-    finally { loadingLoaderVersions.value = false; }
+    } catch (error) {
+      if (request === loaderRequest) loaderVersionsError.value = errorText(error);
+    } finally {
+      if (request === loaderRequest) loadingLoaderVersions.value = false;
+    }
   }
 
   function getForgeBadge(version: string): string | null {
@@ -221,9 +259,13 @@ export const useDownloadStore = defineStore('download', () => {
   }
 
   function resetState() {
+    ++loaderRequest;
     selectedMcVersion.value = '';
     selectedLoader.value = '';
     selectedLoaderVersion.value = '';
+    loaderVersions.value = [];
+    loaderVersionsError.value = '';
+    loadingLoaderVersions.value = false;
     autoInstall.value = true;
     installPath.value = '';
     installing.value = false;
@@ -248,14 +290,14 @@ export const useDownloadStore = defineStore('download', () => {
   return {
     // 状态
     mcVersions, selectedMcVersion, loadingMcVersions,
-    availableLoaders, selectedLoader,
-    loaderVersions, selectedLoaderVersion, loadingLoaderVersions,
+    availableLoaders, selectedLoader, directDownload,
+    loaderVersions, selectedLoaderVersion, loadingLoaderVersions, loaderVersionsError,
     autoInstall, installPath,
     installing, installCompleted,
     serverInstallProgress, serverInstallInfo,
     // 方法
-    fetchMcVersions, fetchForgePromos,
-    handleMcVersionChange, handleLoaderChange,
+    fetchMcVersions, fetchForgePromos, fetchServerVersions,
+    handleMcVersionChange, fetchLoaderVersions,
     getForgeBadge,
     canInstall,
     startInstall,

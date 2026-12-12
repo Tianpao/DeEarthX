@@ -2,6 +2,7 @@ package utils
 
 import (
 	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -67,6 +68,30 @@ func (dc *DownloadClient) Download(url, filePath string, expectedHash ...string)
 	})
 }
 
+// DownloadSHA256 downloads a file with a project-specific user agent and an optional SHA-256 checksum.
+func (dc *DownloadClient) DownloadSHA256(url, filePath, checksum, userAgent string) error {
+	return retryDownload(filePath, MaxFileRetries, func() error {
+		return dc.downloadVerified(url, filePath, userAgent, func(path string) error {
+			if checksum == "" {
+				return nil
+			}
+			file, err := os.Open(path)
+			if err != nil {
+				return err
+			}
+			defer file.Close()
+			hash := sha256.New()
+			if _, err := io.Copy(hash, file); err != nil {
+				return err
+			}
+			if !strings.EqualFold(hex.EncodeToString(hash.Sum(nil)), checksum) {
+				return fmt.Errorf("SHA-256 verification failed for %s", filePath)
+			}
+			return nil
+		})
+	})
+}
+
 type downloadStatusError struct {
 	code       int
 	retryAfter string
@@ -106,6 +131,15 @@ func retryDownload(name string, attempts int, fn func() error) error {
 }
 
 func (dc *DownloadClient) downloadOnce(url, filePath string, expectedHash ...string) error {
+	return dc.downloadVerified(url, filePath, "", func(path string) error {
+		if len(expectedHash) > 0 && expectedHash[0] != "" && !VerifySHA1(path, expectedHash[0]) {
+			return fmt.Errorf("SHA1 verification failed for %s", filePath)
+		}
+		return nil
+	})
+}
+
+func (dc *DownloadClient) downloadVerified(url, filePath, userAgent string, verify func(string) error) error {
 	started := time.Now()
 	// Ensure parent directory exists
 	dir := filepath.Dir(filePath)
@@ -118,7 +152,11 @@ func (dc *DownloadClient) downloadOnce(url, filePath string, expectedHash ...str
 	// Clean up any stale temp file from a previous interrupted download
 	os.Remove(tmpPath)
 
-	resp, err := dc.client.R().SetResponseDoNotParse(true).Get(url)
+	request := dc.client.R().SetResponseDoNotParse(true)
+	if userAgent != "" {
+		request.SetHeader("User-Agent", userAgent)
+	}
+	resp, err := request.Get(url)
 	if err != nil {
 		return fmt.Errorf("download failed for %s: %w", url, err)
 	}
@@ -156,12 +194,9 @@ func (dc *DownloadClient) downloadOnce(url, filePath string, expectedHash ...str
 		return fmt.Errorf("failed to close file %s: %w", tmpPath, err)
 	}
 
-	// Verify SHA1 if provided
-	if len(expectedHash) > 0 && expectedHash[0] != "" {
-		if !VerifySHA1(tmpPath, expectedHash[0]) {
-			os.Remove(tmpPath)
-			return fmt.Errorf("SHA1 verification failed for %s", filePath)
-		}
+	if err := verify(tmpPath); err != nil {
+		os.Remove(tmpPath)
+		return err
 	}
 
 	// Atomic rename

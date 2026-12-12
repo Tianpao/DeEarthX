@@ -17,6 +17,7 @@ export type {
     PackProgressEvent,
     PackStartEvent,
     PackStepEvent,
+    ServerBuildEntry,
     ServerInstallCompleteEvent,
     ServerInstallErrorEvent,
     ServerInstallProgressEvent,

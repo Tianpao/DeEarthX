@@ -8,12 +8,12 @@ const { t } = useI18n();
 
 const {
   mcVersions, selectedMcVersion, loadingMcVersions,
-  availableLoaders, selectedLoader,
-  loaderVersions, selectedLoaderVersion, loadingLoaderVersions,
+  availableLoaders, selectedLoader, directDownload,
+  loaderVersions, selectedLoaderVersion, loadingLoaderVersions, loaderVersionsError,
   autoInstall, installPath,
   installing, installCompleted,
   serverInstallProgress, serverInstallInfo,
-  handleMcVersionChange, handleLoaderChange,
+  handleMcVersionChange, fetchLoaderVersions, canInstall,
   getForgeBadge,
   startInstall, resetState
 } = useDownload();
@@ -21,7 +21,10 @@ const {
 const loaderLabels: Record<string, string> = {
   forge: t('download.loader_forge'),
   neoforge: t('download.loader_neoforge'),
-  fabric: t('download.loader_fabric')
+  fabric: t('download.loader_fabric'),
+  paper: 'Paper',
+  purpur: 'Purpur',
+  folia: 'Folia',
 };
 </script>
 
@@ -41,7 +44,8 @@ const loaderLabels: Record<string, string> = {
             </div>
             <a-select
               v-model:value="selectedMcVersion"
-              :loading="loadingMcVersions"
+               :loading="loadingMcVersions"
+               :disabled="installing || installCompleted"
               :placeholder="t('download.select_mc_version')"
               :aria-label="t('download.step1_title')"
               class="tw:w-full"
@@ -55,32 +59,32 @@ const loaderLabels: Record<string, string> = {
             </a-select>
           </div>
 
-          <div v-if="selectedMcVersion && availableLoaders.length > 0" class="form-section">
+          <div v-if="selectedMcVersion && availableLoaders.length > 0" class="form-section form-section-full">
             <div class="tw:mb-3">
               <div class="tw:text-sm tw:font-medium tw:text-slate-800">{{ t('download.step2_title') }}</div>
               <div class="tw:mt-1 tw:text-xs tw:text-slate-500">{{ t('download.step2_desc') }}</div>
             </div>
-            <a-radio-group v-model:value="selectedLoader" :aria-label="t('download.step2_title')" @change="handleLoaderChange" size="large" class="loader-options">
-              <a-radio-button
-                v-for="key in availableLoaders"
-                :key="key"
-                :value="key"
-              >
-                {{ loaderLabels[key] }}
-              </a-radio-button>
-            </a-radio-group>
+            <a-radio-group
+              v-model:value="selectedLoader"
+              :disabled="installing || installCompleted"
+              :aria-label="t('download.step2_title')"
+              :options="availableLoaders.map(value => ({ value, label: loaderLabels[value] ?? value }))"
+              class="loader-options"
+              @change="fetchLoaderVersions"
+            />
           </div>
 
-          <div v-if="selectedLoader" class="form-section">
+          <div v-if="selectedLoader" class="form-section form-section-full">
             <div class="tw:mb-3">
-              <div class="tw:text-sm tw:font-medium tw:text-slate-800">{{ t('download.step3_title') }}</div>
-              <div class="tw:mt-1 tw:text-xs tw:text-slate-500">{{ t('download.step3_desc') }}</div>
+              <div class="tw:text-sm tw:font-medium tw:text-slate-800">{{ t(directDownload ? 'download.build_version' : 'download.step3_title') }}</div>
+              <div class="tw:mt-1 tw:text-xs tw:text-slate-500">{{ t(directDownload ? 'download.build_version_desc' : 'download.step3_desc') }}</div>
             </div>
             <a-select
               v-model:value="selectedLoaderVersion"
               :loading="loadingLoaderVersions"
-              :placeholder="t('download.select_loader_version')"
-              :aria-label="t('download.step3_title')"
+              :disabled="installing || installCompleted || loadingLoaderVersions"
+              :placeholder="t(directDownload ? 'download.select_build_version' : 'download.select_loader_version')"
+              :aria-label="t(directDownload ? 'download.build_version' : 'download.step3_title')"
               class="tw:w-full"
               show-search
               :filter-option="(input: string, option: any) => option.value.toLowerCase().includes(input.toLowerCase())"
@@ -91,24 +95,34 @@ const loaderLabels: Record<string, string> = {
                   <a-tag v-if="selectedLoader === 'forge' && getForgeBadge(v.version)" color="blue" class="tw:text-[10px] tw:leading-none">
                     {{ t(`download.${getForgeBadge(v.version)}`) }}
                   </a-tag>
-                  <a-tag v-if="selectedLoader === 'neoforge' && v.latest" color="green" class="tw:text-[10px] tw:leading-none">
+                  <a-tag v-if="(directDownload || selectedLoader === 'neoforge') && v.latest" color="green" class="tw:text-[10px] tw:leading-none">
                     {{ t('download.latest') }}
                   </a-tag>
                   <a-tag v-if="selectedLoader === 'fabric' && v.stable" color="green" class="tw:text-[10px] tw:leading-none">
                     stable
                   </a-tag>
+                  <a-tag v-if="directDownload && v.channel && v.channel !== 'STABLE'" color="orange" class="tw:text-[10px] tw:leading-none">
+                    {{ v.channel }}
+                  </a-tag>
                 </div>
               </a-select-option>
             </a-select>
+            <div v-if="loaderVersionsError" class="tw:mt-2">
+              <ErrorDetails :title="t('download.version_fetch_failed')" :description="loaderVersionsError" />
+              <a-button size="small" class="tw:mt-2" @click="fetchLoaderVersions">{{ t('download.fetch_versions') }}</a-button>
+            </div>
+            <p v-else-if="!loadingLoaderVersions && !loaderVersions.length" class="tw:mt-2 tw:text-xs tw:text-slate-500">
+              {{ t(directDownload ? 'download.no_build_versions' : 'download.no_loader_versions') }}
+            </p>
           </div>
 
           <div v-if="selectedLoaderVersion" class="form-section form-section-full install-section">
-            <div class="tw:mb-4">
+            <div v-if="!directDownload" class="tw:mb-4">
               <div class="tw:text-sm tw:font-medium tw:text-slate-800">{{ t('download.step4_title') }}</div>
               <div class="tw:mt-1 tw:text-xs tw:text-slate-500">{{ t('download.step4_desc') }}</div>
             </div>
 
-            <a-radio-group v-model:value="autoInstall" class="install-options" :aria-label="t('download.step4_title')">
+            <a-radio-group v-if="!directDownload" v-model:value="autoInstall" :disabled="installing || installCompleted" class="install-options" :aria-label="t('download.step4_title')">
               <label class="install-option" :class="{ 'is-selected': autoInstall }">
                 <a-radio :value="true" />
                 <div>
@@ -138,13 +152,14 @@ const loaderLabels: Record<string, string> = {
                 v-if="!installing && !installCompleted"
                 type="primary"
                 size="large"
+                :disabled="!canInstall"
                 @click="startInstall"
               >
                 <template #icon><CloudDownloadOutlined /></template>
-                {{ t('download.start_install') }}
+                {{ t(directDownload ? 'download.start_download' : 'download.start_install') }}
               </a-button>
               <a-button
-                v-if="installing || installCompleted"
+                v-if="installCompleted"
                 @click="resetState"
               >
                 {{ t('download.reset') }}
@@ -155,7 +170,7 @@ const loaderLabels: Record<string, string> = {
           <div v-if="installCompleted" class="form-section form-section-full completion-section">
             <a-alert type="success" show-icon>
               <template #title>
-                {{ t('download.install_completed') }}
+                {{ t(directDownload ? 'download.download_completed' : 'download.install_completed') }}
                 <span v-if="serverInstallInfo.duration" class="tw:ml-2 tw:text-xs">
                   ({{ t('download.install_duration') }}: {{ (serverInstallInfo.duration / 1000).toFixed(2) }}s)
                 </span>
@@ -179,7 +194,7 @@ const loaderLabels: Record<string, string> = {
               {{ serverInstallInfo.message }}
             </div>
             <ErrorDetails v-if="serverInstallInfo.status === 'error'" class="tw:mt-2 tw:text-red-600"
-              :title="t('download.install_failed')" :description="serverInstallInfo.error" />
+              :title="t(directDownload ? 'download.download_failed' : 'download.install_failed')" :description="serverInstallInfo.error" />
           </div>
         </div>
       </section>
@@ -197,8 +212,7 @@ const loaderLabels: Record<string, string> = {
 .form-section { min-width: 0; }
 .form-section-full { grid-column: 1 / -1; }
 .form-section :deep(.ant-select) { min-width: 0; }
-.loader-options { display: flex; width: 100%; }
-.loader-options :deep(.ant-radio-button-wrapper) { flex: 1; padding-inline: 8px; text-align: center; }
+.loader-options { display: flex; flex-wrap: wrap; gap: 8px 16px; width: 100%; }
 .install-section, .progress-section {
   border-top: 1px solid var(--ant-color-border-secondary);
   padding-top: 24px;
