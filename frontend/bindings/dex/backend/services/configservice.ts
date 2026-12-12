@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 export function GetConfig(): $CancellablePromise<string> {
     return $Call.ByID(1252620761);
@@ -14,7 +14,7 @@ export function GetConfigValue(key: string): $CancellablePromise<any> {
 }
 
 /**
- * HasJava checks for any runnable local Java; loader-specific requirements are checked during installation.
+ * HasJava checks for a runnable local Java meeting the minimum requirement.
  */
 export function HasJava(): $CancellablePromise<boolean> {
     return $Call.ByID(2715704975);

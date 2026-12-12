@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -12,27 +12,14 @@ import * as dearth$0 from "../dearth/models.js";
 // @ts-ignore: Unused imports
 import * as types$0 from "../dearth/types/models.js";
 
-export function CheckMods(folder: string): $CancellablePromise<dearth$0.ModCheckResult[]> {
-    return $Call.ByID(3397183272, folder).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function CheckMods(folder: string): $CancellablePromise<dearth$0.ModCheckResult[] | null> {
+    return $Call.ByID(3397183272, folder);
 }
 
-export function InspectMixins(folder: string): $CancellablePromise<dearth$0.ModMixinInspection[]> {
-    return $Call.ByID(124915843, folder).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function InspectMixins(folder: string): $CancellablePromise<dearth$0.ModMixinInspection[] | null> {
+    return $Call.ByID(124915843, folder);
 }
 
-export function MoveInspectedMods(folder: string, filenames: string[]): $CancellablePromise<types$0.MoveResult> {
-    return $Call.ByID(2765849954, folder, filenames).then(($result: any) => {
-        return $$createType4($result);
-    });
+export function MoveInspectedMods(folder: string, filenames: string[] | null): $CancellablePromise<types$0.MoveResult> {
+    return $Call.ByID(2765849954, folder, filenames);
 }
-
-// Private type creation functions
-const $$createType0 = dearth$0.ModCheckResult.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = dearth$0.ModMixinInspection.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = types$0.MoveResult.createFrom;
