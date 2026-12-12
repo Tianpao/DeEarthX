@@ -103,14 +103,14 @@ onMounted(() => {
     font-size: 14px;
     font-weight: 600;
     color: #1f2937;
-    font-family: "Plus Jakarta Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-family: "HarmonyOS Sans", "Microsoft YaHei", sans-serif;
     transition: color 0.4s ease;
 }
 
 .app-version {
     font-size: 11px;
     color: #9ca3af;
-    font-family: "JetBrains Mono", "Cascadia Code", monospace;
+    font-family: "Cascadia Code", Consolas, monospace;
     transition: color 0.4s ease;
 }
 

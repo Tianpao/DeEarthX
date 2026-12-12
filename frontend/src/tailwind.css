@@ -17,6 +17,11 @@
  */
 @import "tailwindcss" prefix(tw);
 @import "@antdv-next/tailwind/compat.css";
+@import "./assets/fonts/harmonyos/index.css";
+
+@theme {
+  --font-sans: "HarmonyOS Sans", "Microsoft YaHei", sans-serif;
+}
 
 @import "antdv-next/dist/reset.css" layer(base);
 @import "antdv-next/dist/antd.css" layer(antd);

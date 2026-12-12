@@ -49,14 +49,14 @@ const meters = computed(() => [
 
             <template v-if="store.showSteps">
                 <div class="tw:px-6 tw:pt-3 tw:pb-6 tw:sm:px-8 tw:sm:pb-8">
-                    <div class="tw:flex tw:flex-col tw:gap-6 tw:lg:flex-row tw:lg:items-center tw:lg:justify-between">
+                    <div class="tw:flex tw:flex-col tw:gap-6">
                         <div class="tw:min-w-0 tw:flex-1">
                             <h2 class="tw:m-0 tw:truncate tw:text-base tw:font-semibold" :title="taskName">{{ taskName }}</h2>
                             <div v-if="metadata.length" class="tw:mt-2 tw:flex tw:flex-wrap tw:gap-2">
                                 <span v-for="item in metadata" :key="item" class="tw:rounded-full tw:bg-[var(--ant-color-fill-quaternary)] tw:px-2 tw:py-0.5 tw:text-xs tw:text-[var(--ant-color-text-secondary)]">{{ item }}</span>
                             </div>
                         </div>
-                        <div v-if="!done && !failed && step < 3" class="tw:w-full tw:space-y-3 tw:lg:w-64 tw:lg:shrink-0">
+                        <div v-if="!done && !failed && step < 3" class="tw:w-full tw:space-y-3">
                             <div v-for="meter in meters" :key="meter.label" class="tw:flex tw:items-center tw:gap-3">
                                 <span class="tw:w-16 tw:shrink-0 tw:text-xs tw:text-[var(--ant-color-text-secondary)]">{{ meter.label }}</span>
                                 <a-progress class="tw:!m-0 tw:min-w-0 tw:flex-1" :percent="meter.progress.percent" :status="meter.progress.status"

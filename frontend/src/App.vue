@@ -34,8 +34,8 @@ const theme = ref<ThemeConfig>({
     token: {
         colorPrimary: '#67eac3',
         borderRadius: 8,
-        fontFamily: '"Plus Jakarta Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif',
-        fontFamilyCode: '"JetBrains Mono", "Cascadia Code", monospace',
+        fontFamily: '"HarmonyOS Sans", "Microsoft YaHei", sans-serif',
+        fontFamilyCode: '"Cascadia Code", Consolas, monospace',
     },
     components: {
         Menu: {
@@ -83,7 +83,6 @@ const theme = ref<ThemeConfig>({
 </template>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 /* 禁止选择文本的样式 */
 h1,
