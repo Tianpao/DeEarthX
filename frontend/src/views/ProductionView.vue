@@ -1,73 +1,92 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowLeftOutlined, CheckOutlined } from '@antdv-next/icons';
+import { ArrowLeftOutlined } from '@antdv-next/icons';
 import { useProductionProgress } from '@/composables/useProductionProgress';
 
 const router = useRouter();
-const { store, done, failed, step, title, progressLabel, detail } = useProductionProgress();
-const steps = ['准备与下载', '筛选模组', '安装服务端', '完成'];
+const { store, done, failed, step, title, percent, detail } = useProductionProgress();
+const steps = [{ title: '准备' }, { title: '筛选' }, { title: '安装' }, { title: '完成' }];
+const status = computed(() => failed.value ? 'exception' : done.value ? 'success' : 'normal');
+const taskName = computed(() => store.serverInstallInfo.modpackName
+    || store.getActualFilePath()?.split(/[/\\]/).pop() || '整合包');
+const metadata = computed(() => [
+    store.serverInstallInfo.minecraftVersion && `Minecraft ${store.serverInstallInfo.minecraftVersion}`,
+    [store.serverInstallInfo.loaderType, store.serverInstallInfo.loaderVersion].filter(Boolean).join(' ')
+].filter(Boolean));
+const meters = computed(() => [
+    { label: '解压文件', progress: store.unzipProgress },
+    { label: '下载模组', progress: store.downloadProgress },
+    { label: '筛选模组', progress: store.filterModsProgress }
+].filter(item => item.progress.display));
 </script>
 
 <template>
-    <div class="production-page">
-        <button class="back-button" @click="router.push('/')"><ArrowLeftOutlined /> 返回</button>
-        <main v-if="store.showSteps" class="production-content">
-            <div class="production-heading">
-                <span class="eyebrow">制作进度</span>
-                <h1>{{ title }}</h1>
-                <p>{{ store.serverInstallInfo.modpackName }}</p>
-            </div>
-            <div class="stage-list">
-                <div v-for="(label, index) in steps" :key="label" class="stage" :class="{ active: step === index + 1, passed: step > index + 1 || done }">
-                    <span class="stage-dot"><CheckOutlined v-if="step > index + 1 || done" /><template v-else>{{ index + 1 }}</template></span>
-                    <span>{{ label }}</span>
+    <div class="tw:overflow-y-auto tw:bg-[var(--ant-color-bg-layout)] tw:px-6 tw:py-6 tw:text-[var(--ant-color-text)] tw:sm:px-10 tw:sm:py-8">
+        <div class="tw:mx-auto tw:max-w-3xl">
+            <section class="tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-[var(--ant-color-border-secondary)] tw:bg-[var(--ant-color-bg-container)]">
+            <header class="tw:flex tw:items-center tw:justify-between tw:gap-4 tw:px-6 tw:pt-5 tw:sm:px-8">
+                <a-button type="text" class="tw:!-ml-2" aria-label="返回主页" @click="router.push('/')">
+                    <template #icon><ArrowLeftOutlined /></template>
+                </a-button>
+                <a-tag v-if="store.showSteps" :color="failed ? 'error' : done ? 'success' : undefined" :bordered="false" class="tw:!m-0"
+                    :class="!done && !failed ? 'tw:!bg-[var(--ant-color-primary-bg)] tw:!text-[var(--ant-color-primary)]' : ''">
+                    {{ failed ? '已停止' : done ? '已完成' : '制作中' }}
+                </a-tag>
+            </header>
+
+            <template v-if="store.showSteps">
+                <div class="tw:p-6 tw:sm:p-8">
+                    <div class="tw:flex tw:flex-col tw:gap-6 tw:lg:flex-row tw:lg:items-center tw:lg:justify-between">
+                        <div class="tw:min-w-0 tw:flex-1">
+                            <h2 class="tw:m-0 tw:truncate tw:text-base tw:font-semibold" :title="taskName">{{ taskName }}</h2>
+                            <div v-if="metadata.length" class="tw:mt-2 tw:flex tw:flex-wrap tw:gap-2">
+                                <span v-for="item in metadata" :key="item" class="tw:rounded-full tw:bg-[var(--ant-color-fill-quaternary)] tw:px-2 tw:py-0.5 tw:text-xs tw:text-[var(--ant-color-text-secondary)]">{{ item }}</span>
+                            </div>
+                        </div>
+                        <div v-if="!done && !failed && step < 3" class="tw:w-full tw:space-y-3 tw:lg:w-64 tw:lg:shrink-0">
+                            <div v-for="meter in meters" :key="meter.label" class="tw:flex tw:items-center tw:gap-3">
+                                <span class="tw:w-16 tw:shrink-0 tw:text-xs tw:text-[var(--ant-color-text-secondary)]">{{ meter.label }}</span>
+                                <a-progress class="tw:!m-0 tw:min-w-0 tw:flex-1" :percent="meter.progress.percent" :status="meter.progress.status"
+                                    :show-info="false" size="small" :stroke-color="meter.progress.status === 'exception' ? 'var(--ant-color-error)' : 'var(--ant-color-primary)'" rail-color="var(--ant-color-fill-secondary)" />
+                                <span class="tw:w-9 tw:shrink-0 tw:text-right tw:text-xs tw:text-[var(--ant-color-text-tertiary)] tw:tabular-nums">{{ meter.progress.percent }}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tw:mt-9 tw:text-sm tw:font-medium tw:text-[var(--ant-color-text-secondary)]">{{ title }}</div>
+                    <div class="tw:mt-3 tw:flex tw:items-center tw:gap-3">
+                        <a-progress class="tw:!m-0 tw:min-w-0 tw:flex-1" :percent="percent" :status="status" :show-info="false" :stroke-width="6"
+                            :stroke-color="failed ? 'var(--ant-color-error)' : 'var(--ant-color-primary)'" rail-color="var(--ant-color-fill-secondary)" />
+                        <span class="tw:w-10 tw:shrink-0 tw:text-right tw:text-sm tw:tabular-nums"
+                            :class="failed ? 'tw:text-[var(--ant-color-error)]' : 'tw:text-[var(--ant-color-text-secondary)]'">{{ percent }}%</span>
+                    </div>
+
+                    <div class="tw:mt-7">
+                        <a-steps :current="step - 1" :items="steps" size="small" :status="failed ? 'error' : done ? 'finish' : 'process'" />
+                    </div>
                 </div>
+
+                <div v-if="done || failed || (step === 3 && detail) || store.filterModsInfo.status === 'error'" class="tw:border-t tw:border-solid tw:border-[var(--ant-color-border-secondary)] tw:px-6 tw:py-6 tw:sm:px-8">
+                    <p v-if="!done && !failed && step === 3 && detail" class="tw:m-0 tw:truncate tw:text-xs tw:text-[var(--ant-color-text-secondary)]" :title="detail">{{ detail }}</p>
+                    <div v-if="done" class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:text-xs tw:text-[var(--ant-color-text-secondary)]">
+                        <span v-if="store.filterModsInfo.status === 'completed'">已筛选 {{ store.filterModsInfo.filteredCount }} 个客户端模组</span>
+                        <span class="tw:tabular-nums">耗时 {{ (store.serverInstallInfo.duration / 1000).toFixed(1) }}s</span>
+                    </div>
+                    <div v-if="done && store.serverInstallInfo.installPath" class="tw:mt-3 tw:break-all tw:text-xs">
+                        <a-typography-text copyable type="secondary" class="tw:!text-xs">{{ store.serverInstallInfo.installPath }}</a-typography-text>
+                    </div>
+                    <a-alert v-if="failed" type="error" show-icon :title="store.serverInstallInfo.error || '制作失败'" />
+                    <a-alert v-if="store.filterModsInfo.status === 'error'" class="tw:mt-3" type="warning" show-icon :title="store.filterModsInfo.error || '模组筛选失败'" />
+                </div>
+            </template>
+
+            <div v-else class="tw:px-6 tw:py-20">
+                <a-empty description="暂无制作任务">
+                    <a-button type="primary" @click="router.push('/')">选择整合包</a-button>
+                </a-empty>
             </div>
-            <section class="progress-card">
-                <div class="card-heading"><h2>{{ title }}</h2><span>{{ done ? '100%' : progressLabel }}</span></div>
-                <p class="current-detail">{{ detail }}</p>
-                <template v-if="store.unzipProgress.display || store.downloadProgress.display">
-                    <div class="meter-label">解压文件</div><a-progress :percent="store.unzipProgress.percent" :status="store.unzipProgress.status" stroke-color="#22b592" />
-                    <div class="meter-label">下载模组</div><a-progress :percent="store.downloadProgress.percent" :status="store.downloadProgress.status" stroke-color="#22b592" />
-                </template>
-                <template v-if="store.filterModsProgress.display">
-                    <a-progress :percent="store.filterModsProgress.percent" :status="store.filterModsProgress.status" stroke-color="#22b592" />
-                    <p>模组总数 {{ store.filterModsInfo.totalMods }}</p>
-                </template>
-                <div v-if="step === 3 && !failed" class="installation-pulse"><span></span> 正在安装，请稍候</div>
-                <div v-if="done" class="completed-line"><CheckOutlined /> 制作完成 · {{ (store.serverInstallInfo.duration / 1000).toFixed(1) }}s</div>
-                <p v-if="done" class="install-path">{{ store.serverInstallInfo.installPath }}</p>
-                <p v-if="failed" class="error-line">{{ store.serverInstallInfo.error }}</p>
-                <div v-if="store.filterModsInfo.status === 'completed'" class="filter-summary">筛选出 {{ store.filterModsInfo.filteredCount }} 个客户端模组，已移动 {{ store.filterModsInfo.movedCount }} 个</div>
-                <p v-if="store.filterModsInfo.status === 'error'" class="error-line">筛选警告：{{ store.filterModsInfo.error }}</p>
             </section>
-        </main>
-        <div v-else class="empty-progress">暂无制作任务</div>
+        </div>
     </div>
 </template>
-
-<style scoped>
-.production-page { padding: 28px 32px; overflow-y: auto; color: #243d38; }
-.back-button { border: 0; background: transparent; display: flex; align-items: center; gap: 9px; color: #657c76; cursor: pointer; padding: 6px 0; font-size: 14px; }
-.back-button:hover { color: #149e80; }
-.production-content { max-width: 760px; margin: 28px auto; }
-.eyebrow { color: #149e80; font-size: 12px; letter-spacing: .14em; }
-.production-heading h1 { margin: 10px 0 6px; font-size: 30px; font-weight: 650; }
-.production-heading p { color: #7b8e89; overflow-wrap: anywhere; }
-.stage-list { display: flex; justify-content: space-between; gap: 12px; margin: 30px 0; }
-.stage { display: flex; align-items: center; gap: 9px; color: #8d9c98; font-size: 13px; }
-.stage-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #e7eeeb; font-size: 12px; }
-.stage.active { color: #149e80; font-weight: 600; }
-.stage.active .stage-dot { background: #149e80; color: white; box-shadow: 0 0 0 5px #149e8010; }
-.stage.passed { color: #149e80; }.stage.passed .stage-dot { background: #dcf5ec; }
-.progress-card { padding: 28px; background: #ffffffdf; border: 1px solid #ffffff; border-radius: 20px; box-shadow: 0 8px 32px #294c3e06; }
-.card-heading { display: flex; align-items: center; justify-content: space-between; }.card-heading h2 { margin: 0; font-size: 17px; }.card-heading > span { color: #149e80; font-variant-numeric: tabular-nums; }
-.current-detail { color: #7b8e89; margin: 12px 0 24px; overflow-wrap: anywhere; }
-.meter-label { margin-top: 16px; font-size: 13px; color: #657c76; }
-.filter-summary { margin-top: 24px; padding-top: 18px; border-top: 1px solid #edf2ef; color: #657c76; font-size: 13px; }
-.completed-line { color: #149e80; display: flex; align-items: center; gap: 8px; }.install-path { margin-top: 16px; overflow-wrap: anywhere; user-select: text; color: #657c76; }
-.error-line { color: #dc5b5b; overflow-wrap: anywhere; }.empty-progress { text-align: center; margin-top: 100px; color: #7b8e89; }
-.installation-pulse { display: flex; align-items: center; gap: 10px; color: #657c76; }.installation-pulse span { width: 8px; height: 8px; background: #22b592; border-radius: 50%; animation: pulse 1.6s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .3; } }
-@media (max-width: 700px) { .stage-list { flex-wrap: wrap; }.stage { width: 44%; }.production-page { padding: 20px; } }
-</style>

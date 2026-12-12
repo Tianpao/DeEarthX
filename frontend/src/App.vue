@@ -29,6 +29,8 @@ onUnmounted(() => {
 });
 
 const theme = ref<ThemeConfig>({
+    cssVar: true,
+    hashed: false,
     token: {
         colorPrimary: '#67eac3',
         borderRadius: 8,
@@ -37,9 +39,9 @@ const theme = ref<ThemeConfig>({
     },
     components: {
         Menu: {
-            itemActiveBg: '#e8fff5',
-            itemSelectedBg: '#e8fff5',
-            itemSelectedColor: '#10b981',
+            itemActiveBg: 'var(--ant-color-primary-bg)',
+            itemSelectedBg: 'var(--ant-color-primary-bg)',
+            itemSelectedColor: 'var(--ant-color-primary)',
         }
     }
 });
@@ -109,16 +111,17 @@ img {
 
 #menu .ant-menu-item:hover {
     transform: translateX(4px);
-    background: #f0fdf9;
+    background: var(--ant-color-primary-bg);
 }
 
 #menu .ant-menu-item-selected {
-    background: linear-gradient(135deg, #d1fae5 0%, #e8fff5 100%);
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+    background: var(--ant-color-primary-bg);
+    color: var(--ant-color-primary);
+    box-shadow: none;
 }
 
 #menu .ant-menu-item-selected .anticon {
-    color: #10b981;
+    color: var(--ant-color-primary);
 }
 
 /* 滚动条美化 */
