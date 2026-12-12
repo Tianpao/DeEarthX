@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import type { StepsProps } from 'ant-design-vue';
-import type { SelectProps } from 'ant-design-vue/es/vc-select';
+import type { StepsProps } from 'antdv-next';
+import type { SelectProps } from 'antdv-next';
 import type { ProgressStatus, ServerInstallInfo, FilterModsInfo, Template } from '@/types/progress';
 import i18n from '@/utils/i18n';
 import { HasJava } from '&/dex/backend/services/configservice';

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue';
-import { message } from 'ant-design-vue';
-import { PlusOutlined, DeleteOutlined, FolderOutlined, ExclamationCircleOutlined, EditOutlined } from '@ant-design/icons-vue';
+import { message } from 'antdv-next';
+import { PlusOutlined, DeleteOutlined, FolderOutlined, ExclamationCircleOutlined, EditOutlined } from '@antdv-next/icons';
 import { useI18n } from 'vue-i18n';
 import { GetTemplates, CreateTemplate, UpdateTemplate, DeleteTemplate, OpenTemplateFolder } from '&/dex/backend/services/templateservice';
 

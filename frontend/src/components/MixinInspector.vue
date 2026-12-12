@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { message } from 'ant-design-vue';
-import { FileSearchOutlined } from '@ant-design/icons-vue';
+import { message } from 'antdv-next';
+import { FileSearchOutlined } from '@antdv-next/icons';
 import { Dialogs } from '@wailsio/runtime';
 import { InspectMixins, MoveInspectedMods } from '&/dex/backend/services/modcheckservice';
 
@@ -153,11 +153,11 @@ async function inspectMixins() {
         <a-alert
             type="warning"
             show-icon
-            message="检查结果仅反映静态证据，不是服务端安全认证。"
+            title="检查结果仅反映静态证据，不是服务端安全认证。"
             description="no_evidence 表示未发现相关证据，不表示服务端安全；隔离证据也不保证整个模组可在服务端运行。未知 class、空配置或未注册项请结合原因判断。"
         />
         <div v-if="inspectedFolder" class="tw:mt-3 tw:break-all tw:text-sm tw:text-slate-600">检查目录：{{ inspectedFolder }}</div>
-        <a-alert v-if="errorMessage" class="tw:mt-3" type="error" show-icon :message="errorMessage" />
+        <a-alert v-if="errorMessage" class="tw:mt-3" type="error" show-icon :title="errorMessage" />
         <a-spin :spinning="loading" tip="正在选择目录或只读分析 Mixin class…">
             <div class="tw:mt-4">
                 <template v-if="hasResults">

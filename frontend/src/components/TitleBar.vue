@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { Window } from '@wailsio/runtime';
-import { MinusOutlined, CloseOutlined, LoadingOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons-vue';
+import { MinusOutlined, CloseOutlined, LoadingOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@antdv-next/icons';
 import { useVersion } from '@/composables/useVersion';
 import { useI18n } from 'vue-i18n';
 import { useSettingStore } from '@/stores/setting';

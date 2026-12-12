@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue';
-import { message } from 'ant-design-vue';
+import { message } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 import { GetTemplates } from '&/dex/backend/services/templateservice';
 import type { Template } from '@/types/progress';

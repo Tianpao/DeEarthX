@@ -1,0 +1,9 @@
+/*
+ * 全局级联层顺序（必须最先加载）
+ *
+ * 优先级从低到高：theme < base < antd < components < utilities
+ *
+ * Tailwind v4 会把工具类放进 utilities 层，Antdv Next 的组件样式放在 antd 层，
+ * 因此工具类（tw:*）可以覆盖 antd 组件样式，而 Tailwind Preflight 不会破坏 antd。
+ */
+@layer theme, base, antd, components, utilities;

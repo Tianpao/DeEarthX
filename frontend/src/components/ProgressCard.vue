@@ -85,7 +85,7 @@ watch(() => window.progressData, (newData) => {
 
 <template>
     <div class="tw:absolute tw:right-2 tw:bottom-32 tw:h-80 tw:w-64 tw:rounded-xl tw:overflow-y-auto">
-        <a-card :title="t('home.progress_title')" :bordered="true" class="tw:h-full">
+        <a-card :title="t('home.progress_title')" class="tw:h-full">
             <div v-if="uploadProgress.display" class="tw:mb-4">
                 <h1 class="tw:text-sm">{{ t('home.upload_progress') }}</h1>
                 <a-progress :percent="uploadProgress.percent" :status="uploadProgress.status" size="small" />

@@ -92,8 +92,8 @@
 
 <script lang="ts" setup>
 import { ref, computed, inject, watch } from 'vue';
-import { UploadOutlined, SendOutlined } from '@ant-design/icons-vue';
-import { message, Modal } from 'ant-design-vue';
+import { UploadOutlined, SendOutlined } from '@antdv-next/icons';
+import { message, Modal } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 import { ExtractModIDs, SubmitModIDs } from '&/dex/backend/services/galaxy';
 import FileSelector from '@/components/FileSelector.vue';

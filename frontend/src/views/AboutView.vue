@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { GithubOutlined } from '@ant-design/icons-vue';
+import { GithubOutlined } from '@antdv-next/icons';
 import { ref, onMounted, computed } from "vue";
 import { useI18n } from 'vue-i18n';
 import {Browser} from '@wailsio/runtime'

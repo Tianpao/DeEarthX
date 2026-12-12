@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { SelectProps } from 'ant-design-vue/es/vc-select';
+import type { SelectProps } from 'antdv-next';
 
 const { t } = useI18n();
 

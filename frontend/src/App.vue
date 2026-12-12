@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref, provide, onMounted, onUnmounted } from 'vue';
+import type { ThemeConfig } from 'antdv-next';
 import { useMenu } from '@/composables/useMenu';
 import { useDragDrop } from '@/composables/useDragDrop';
 import { useSettingStore } from '@/stores';
@@ -27,7 +28,7 @@ onUnmounted(() => {
     cleanupDragDrop();
 });
 
-const theme = ref({
+const theme = ref<ThemeConfig>({
     token: {
         colorPrimary: '#67eac3',
         borderRadius: 8,
@@ -45,34 +46,38 @@ const theme = ref({
 </script>
 
 <template>
-    <a-config-provider :theme="theme">
-        <div class="tw:h-screen tw:w-screen tw:flex tw:flex-col tw:overflow-hidden">
-            <!-- 自定义标题栏 -->
-            <TitleBar />
+    <a-style-provider layer>
+        <a-config-provider :theme="theme">
+            <a-app>
+                <div class="tw:h-screen tw:w-screen tw:flex tw:flex-col tw:overflow-hidden">
+                    <!-- 自定义标题栏 -->
+                    <TitleBar />
 
-            <!-- 主体内容区域 -->
-            <div class="tw:flex tw:flex-1 tw:overflow-hidden">
-                <!-- 侧边菜单 -->
-                <a-menu
-                    id="menu"
-                    class="tw:shadow-lg tw:z-20"
-                    style="width: 180px; flex-shrink: 0;"
-                    :selectedKeys="selectedKeys"
-                    mode="inline"
-                    :items="menuItems"
-                    @click="handleMenuClick"
-                />
+                    <!-- 主体内容区域 -->
+                    <div class="tw:flex tw:flex-1 tw:overflow-hidden">
+                        <!-- 侧边菜单 -->
+                        <a-menu
+                            id="menu"
+                            class="tw:shadow-lg tw:z-20"
+                            style="width: 180px; flex-shrink: 0;"
+                            :selectedKeys="selectedKeys"
+                            mode="inline"
+                            :items="menuItems"
+                            @click="handleMenuClick"
+                        />
 
-                <!-- 内容区域 -->
-                <div class="tw:flex-1 tw:overflow-hidden tw:relative tw:bg-gradient-to-br tw:from-slate-50 tw:via-blue-50 tw:to-indigo-50">
-                    <router-view v-slot="{ Component }">
-                        <component :is="Component" :key="route.path" class="tw:w-full tw:h-full tw:absolute tw:top-0 tw:left-0" />
-                    </router-view>
+                        <!-- 内容区域 -->
+                        <div class="tw:flex-1 tw:overflow-hidden tw:relative tw:bg-gradient-to-br tw:from-slate-50 tw:via-blue-50 tw:to-indigo-50">
+                            <router-view v-slot="{ Component }">
+                                <component :is="Component" :key="route.path" class="tw:w-full tw:h-full tw:absolute tw:top-0 tw:left-0" />
+                            </router-view>
+                        </div>
+                    </div>
+                    <ProductionOrb />
                 </div>
-            </div>
-            <ProductionOrb />
-        </div>
-    </a-config-provider>
+            </a-app>
+        </a-config-provider>
+    </a-style-provider>
 </template>
 
 <style>

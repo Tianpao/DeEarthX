@@ -7,10 +7,10 @@ import {
     FileSearchOutlined,
     FolderOutlined,
     CloudDownloadOutlined
-} from '@ant-design/icons-vue';
+} from '@antdv-next/icons';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { MenuProps } from 'ant-design-vue';
+import type { MenuProps } from 'antdv-next';
 
 export function useMenu() {
     const router = useRouter();

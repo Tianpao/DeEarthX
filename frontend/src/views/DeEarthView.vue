@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { onMounted } from 'vue';
-import { message } from 'ant-design-vue';
-import { FileSearchOutlined, FolderOpenOutlined } from '@ant-design/icons-vue';
+import { message } from 'antdv-next';
+import { FileSearchOutlined, FolderOpenOutlined } from '@antdv-next/icons';
 import { Dialogs } from '@wailsio/runtime';
 import { CheckMods } from '&/dex/backend/services/modcheckservice';
 import { useI18n } from 'vue-i18n';

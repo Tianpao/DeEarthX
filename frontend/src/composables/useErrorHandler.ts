@@ -1,4 +1,4 @@
-import { notification } from 'ant-design-vue';
+import { notification } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 
 export function useErrorHandler() {
@@ -7,7 +7,7 @@ export function useErrorHandler() {
     function handleError(result: any) {
         if (result === 'jini') {
             notification.error({
-                message: t('home.java_error_title'),
+                title: t('home.java_error_title'),
                 description: t('home.java_error_desc'),
                 duration: 0
             });
@@ -51,13 +51,13 @@ export function useErrorHandler() {
             const fullDescription = `${errorDesc}\n\n${t('home.suggestions')}:\n${suggestions.map((s, i) => `${i + 1}. ${s}`).join('\n')}`;
 
             notification.error({
-                message: errorTitle,
+                title: errorTitle,
                 description: fullDescription,
                 duration: 0
             });
         } else {
             notification.error({
-                message: t('home.unknown_error_title'),
+                title: t('home.unknown_error_title'),
                 description: t('home.unknown_error_desc'),
                 duration: 0
             });

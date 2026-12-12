@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CloudDownloadOutlined } from '@ant-design/icons-vue';
+import { CloudDownloadOutlined } from '@antdv-next/icons';
 import { useI18n } from 'vue-i18n';
 import { useDownload } from '@/composables/useDownload';
 

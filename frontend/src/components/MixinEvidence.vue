@@ -14,7 +14,7 @@ const colors: Record<string, string> = { isolated: 'blue', risk: 'red', unknown:
 
 <template>
     <div class="tw:min-w-0 tw:whitespace-normal">
-        <a-alert type="info" show-icon message="Mixin 静态证据随本次检查一起生成；未发现证据不等于服务端安全，单个 Mixin 风险不会自动移走整个模组。" />
+        <a-alert type="info" show-icon title="Mixin 静态证据随本次检查一起生成；未发现证据不等于服务端安全，单个 Mixin 风险不会自动移走整个模组。" />
         <div v-for="c in coverage" :key="c.config" class="tw:my-3 tw:rounded-lg tw:border tw:border-slate-200 tw:p-3">
             <strong class="tw:break-all">{{ c.config }}</strong>
             <div>声明 {{ c.declared }} 类 · 读取 {{ c.read }} 类 · 解析 {{ c.parsed }} 类 <a-tag :color="c.incomplete ? 'orange' : 'green'">{{ c.incomplete ? '扫描不完整' : '扫描完成' }}</a-tag></div>

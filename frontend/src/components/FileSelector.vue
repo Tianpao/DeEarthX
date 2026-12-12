@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { InboxOutlined, CloseCircleOutlined } from '@ant-design/icons-vue';
+import { InboxOutlined, CloseCircleOutlined } from '@antdv-next/icons';
 import { Dialogs } from '@wailsio/runtime';
 import { computed } from 'vue';
 

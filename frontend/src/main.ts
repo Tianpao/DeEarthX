@@ -1,9 +1,9 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
-import "./tailwind.css"
-import Antd from 'ant-design-vue';
-import 'ant-design-vue/dist/reset.css';
+import Antd from "antdv-next";
+import "./layers.css";
+import "./tailwind.css";
 import router from "./utils/router";
 import i18n from "./utils/i18n";
 

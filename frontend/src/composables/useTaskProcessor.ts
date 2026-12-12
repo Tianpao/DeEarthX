@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 import { storeToRefs } from 'pinia';
-import { message } from 'ant-design-vue';
+import { message } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 import { Events } from '@wailsio/runtime';
 import {

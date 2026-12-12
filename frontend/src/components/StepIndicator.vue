@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { StepsProps } from 'ant-design-vue';
+import type { StepsProps } from 'antdv-next';
 
 interface Props {
     current: number;

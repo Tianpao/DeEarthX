@@ -1,1 +1,12 @@
+/*
+ * Tailwind CSS v4 + Antdv Next 共存
+ *
+ * 级联层顺序在 ./layers.css 中声明（theme < base < antd < components < utilities）。
+ * - base: Tailwind Preflight + Antdv Next reset
+ * - antd: Antdv Next 组件样式（<a-style-provider layer> 使用 zeroRuntime，样式来自 antd.css）
+ * - utilities: Tailwind 工具类（tw:*）
+ */
 @import "tailwindcss" prefix(tw);
+
+@import "antdv-next/dist/reset.css" layer(base);
+@import "antdv-next/dist/antd.css" layer(antd);

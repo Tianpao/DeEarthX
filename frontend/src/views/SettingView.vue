@@ -8,7 +8,7 @@ import {
   SettingOutlined,
   SafetyCertificateOutlined,
   ToolOutlined
-} from '@ant-design/icons-vue';
+} from '@antdv-next/icons';
 import { useI18n } from 'vue-i18n';
 import { setLanguage, type Language } from '../utils/i18n';
 import { useSettingStore } from '../stores';
