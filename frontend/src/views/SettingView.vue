@@ -4,7 +4,6 @@ import type { Component } from 'vue';
 import {
   ApiOutlined,
   CloudDownloadOutlined,
-  GlobalOutlined,
   SettingOutlined
 } from '@antdv-next/icons';
 import { useI18n } from 'vue-i18n';
@@ -214,14 +213,9 @@ onMounted(() => {
             v-if="category.hasLanguage"
             class="setting-row setting-row-select"
           >
-            <div class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-2.5">
-              <div class="setting-icon">
-                <GlobalOutlined />
-              </div>
-              <div class="tw:min-w-0 tw:flex-1">
-                <h3>{{ t('setting.language_title') }}</h3>
-                <p>{{ t('setting.language_desc') }}</p>
-              </div>
+            <div class="setting-copy">
+              <h3>{{ t('setting.language_title') }}</h3>
+              <p>{{ t('setting.language_desc') }}</p>
             </div>
             <a-select
               :value="locale"
@@ -237,14 +231,9 @@ onMounted(() => {
             :key="item.key"
             class="setting-row"
           >
-            <div class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-2.5">
-              <div class="setting-icon">
-                <component :is="category.icon" />
-              </div>
-              <div class="tw:min-w-0 tw:flex-1">
-                <h3>{{ item.name }}</h3>
-                <p>{{ item.description }}</p>
-              </div>
+            <div class="setting-copy">
+              <h3>{{ item.name }}</h3>
+              <p>{{ item.description }}</p>
             </div>
             <a-switch
               class="tw:shrink-0"
@@ -259,14 +248,9 @@ onMounted(() => {
             :key="item.key"
             class="setting-row setting-row-select"
           >
-            <div class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-2.5">
-              <div class="setting-icon">
-                <component :is="category.icon" />
-              </div>
-              <div class="tw:min-w-0 tw:flex-1">
-                <h3>{{ item.name }}</h3>
-                <p>{{ item.description }}</p>
-              </div>
+            <div class="setting-copy">
+              <h3>{{ item.name }}</h3>
+              <p>{{ item.description }}</p>
             </div>
             <a-segmented
               :value="getSelectConfigValue(item.path)"
@@ -283,27 +267,36 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.category-header { margin-bottom: 16px; }
+.ui-page { padding: clamp(14px, 3vh, 32px) clamp(10px, 3vw, 40px); }
+.ui-container { max-width: 860px; gap: 20px; }
+.settings-panel { padding: clamp(14px, 2.5vw, 24px); container-type: inline-size; }
+.category-header { margin-bottom: 6px; }
 .category-header h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .setting-list { display: flex; flex-direction: column; }
 .setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 18px 0;
+  gap: 10px clamp(12px, 4cqw, 24px);
+  padding: 13px 0;
   min-width: 0;
 }
 .setting-row + .setting-row { border-top: 1px solid var(--ant-color-border-secondary); }
 .setting-row:last-child { padding-bottom: 0; }
-.setting-row h3 { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
-.setting-row p { margin: 4px 0 0; font-size: 13px; line-height: 1.65; color: var(--ant-color-text-secondary); overflow-wrap: anywhere; }
-.setting-icon { display: grid; place-items: center; width: 28px; flex-shrink: 0; color: var(--ui-icon-mint); font-size: 17px; }
-.setting-select { width: 160px; flex-shrink: 0; }
-@media (max-width: 600px) {
-  .setting-row { gap: 16px; }
-  .setting-row-select { flex-wrap: wrap; }
-  .setting-row-select > :first-child { flex-basis: 100%; }
-  .setting-row-select > :last-child { margin-left: 38px; max-width: calc(100% - 38px); }
+.setting-copy { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+.setting-row h3 { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.5; }
+.setting-row p { margin: 3px 0 0; font-size: 13px; line-height: 1.55; color: #63716a; }
+.setting-icon { display: grid; place-items: center; color: var(--ui-icon-mint); font-size: 17px; }
+.setting-row-select { flex-wrap: wrap; }
+.setting-row-select .setting-copy { flex-basis: 320px; }
+.setting-select { width: min(100%, 172px); flex-shrink: 0; }
+.setting-row-select :deep(.ant-segmented) { max-width: 100%; }
+@container (max-width: 190px) {
+  .setting-row-select :deep(.ant-segmented-group) { flex-direction: column; }
+}
+@media (max-height: 560px) {
+  .settings-panel { padding-block: 14px; }
+  .setting-row { padding-block: 10px; }
+  .ui-container { gap: 16px; }
 }
 </style>

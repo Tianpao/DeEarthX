@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 import { useDeearthStore, type ModCheckResult } from '@/stores/deearth';
 import MixinEvidence from '@/components/MixinEvidence.vue';
+import { notifyError } from '@/composables/useErrorHandler';
 
 const { t } = useI18n();
 const store = useDeearthStore();
@@ -41,7 +42,7 @@ async function selectFolder() {
         }
     } catch (error) {
         console.error('选择文件夹失败:', error);
-        message.error(t('deearth.select_folder_failed'));
+        notifyError(t('deearth.select_folder_failed'), error);
     }
 }
 
@@ -61,7 +62,7 @@ async function handleCheck() {
         store.completeCheck({ results: result, filteredCount, movedCount: result.filter(r => r.moved).length });
     } catch (error: any) {
         console.error('模组检查失败:', error);
-        message.error(t('deearth.check_failed', { error: error?.message || t('deearth.connect_error') }));
+        notifyError(t('home.filter_mods_error'), error || t('deearth.connect_error'));
         store.errorCheck();
     }
 }

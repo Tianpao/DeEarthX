@@ -1,5 +1,8 @@
 {
   "common": {
+    "copy_error": "複製錯誤訊息",
+    "copy_success": "已複製錯誤訊息",
+    "copy_failed": "複製失敗，請重試",
     "app_name": "DeEarthX",
     "version": "版本",
     "status_loading": "啟動中",
@@ -34,10 +37,15 @@
     "about": "關於"
   },
   "home": {
-    "title": "讓開服變得隨時隨地！",
-    "mode_title": "模式選擇",
-    "upload_title": "拖曳或點擊上傳檔案",
-    "upload_hint": "支援 .zip（CurseForge、MCBBS）和 .mrpack（Modrinth）格式檔案",
+    "title": "從整合包快速建立你的伺服器",
+    "mode_title": "製作模式",
+    "upload_title": "拖入整合包或按此選擇檔案",
+    "release": "放開以選擇整合包",
+    "replace": "更換",
+    "remove": "移除",
+    "select_failed": "選擇檔案失敗",
+    "only_one_file": "只可拖入一個檔案",
+    "zip_platforms": "CurseForge、MCBBS、MMC Pack",
     "mode_server": "開服模式",
     "mode_upload": "上傳模式",
     "preparing": "準備中...",
@@ -112,7 +120,7 @@
     "suggestion_contact_support": "聯繫技術支援獲取幫助",
     "template_select_title": "選擇服務器模板",
     "template_select_desc": "為您的服務器選擇一個模板，使用模板將跳過服務器安裝，直接複製模板檔案到服務器目錄",
-    "template_official_loader": "無",
+    "template_official_loader": "標準安裝（不使用模板）",
     "template_official_loader_desc": "不使用任何模板，進行標準的服務器安裝流程",
     "template_name": "模板名稱",
     "template_description": "描述",
@@ -127,7 +135,10 @@
   },
   "template": {
     "title": "模板管理",
-    "description": "管理您的服務器模板，創建、查看和刪除模板",
+    "description": "模板描述",
+    "created": "建立時間",
+    "more": "更多",
+    "create_first": "建立第一個模板",
     "create_button": "創建模板",
     "create_title": "創建新模板",
     "name": "模板名稱",
@@ -146,7 +157,7 @@
     "delete_failed": "模板刪除失敗",
     "create_success": "模板創建成功",
     "create_failed": "模板創建失敗",
-    "open_folder": "打開文件夾",
+    "open_folder": "開啟資料夾",
     "open_folder_success": "已打開模板文件夾",
     "open_folder_failed": "打開文件夾失敗",
     "edit_button": "編輯",
@@ -154,7 +165,7 @@
     "update_success": "模板更新成功",
     "update_failed": "模板更新失敗",
     "empty": "還沒有模板",
-    "empty_hint": "點擊上方按鈕創建你的第一個模板"
+    "empty_hint": "建立模板，重用你的伺服器安裝設定"
   },
   "setting": {
     "title": "DeEarthX 設定",
@@ -298,6 +309,8 @@
     "config_load_error": "載入設定失敗"
   },
   "download": {
+    "latest": "最新",
+    "recommended": "推薦",
     "title": "下載伺服器",
     "subtitle": "自動安裝模組載入器伺服器",
     "step_config": "設定",

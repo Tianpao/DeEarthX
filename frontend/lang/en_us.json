@@ -1,5 +1,8 @@
 {
   "common": {
+    "copy_error": "Copy error details",
+    "copy_success": "Error details copied",
+    "copy_failed": "Copy failed. Please try again.",
     "app_name": "DeEarthX",
     "version": "Version",
     "status_loading": "Starting",
@@ -34,10 +37,14 @@
     "about": "About"
   },
   "home": {
-    "title": "Make server hosting available anytime, anywhere!",
-    "mode_title": "Mode Selection",
-    "upload_title": "Drag and drop files here or click to upload",
-    "upload_hint": "Supports .zip (CurseForge, MCBBS) and .mrpack (Modrinth) files",
+    "title": "Quickly build a server from your modpack",
+    "mode_title": "Build mode",
+    "upload_title": "Drop a modpack here or click to choose a file",
+    "release": "Release to select this modpack",
+    "replace": "Replace",
+    "remove": "Remove",
+    "select_failed": "Could not select the file",
+    "zip_platforms": "CurseForge, MCBBS, MMC Pack",
     "mode_server": "Server Mode",
     "mode_upload": "Upload Mode",
     "preparing": "Preparing...",
@@ -113,7 +120,7 @@
     "suggestion_contact_support": "Contact technical support for help",
     "template_select_title": "Select Server Template",
     "template_select_desc": "Choose a template for your server. Using a template will skip server installation and directly copy template files to the server directory",
-    "template_official_loader": "None",
+    "template_official_loader": "Standard install (no template)",
     "template_official_loader_desc": "Do not use any template, perform standard server installation",
     "template_name": "Template Name",
     "template_description": "Description",
@@ -129,7 +136,10 @@
   },
   "template": {
     "title": "Template Management",
-    "description": "Manage your server templates, create, view and delete templates",
+    "description": "Description",
+    "created": "Created",
+    "more": "More",
+    "create_first": "Create your first template",
     "create_button": "Create Template",
     "create_title": "Create New Template",
     "name": "Template Name",
@@ -156,7 +166,7 @@
     "update_success": "Template updated successfully",
     "update_failed": "Failed to update template",
     "empty": "No templates yet",
-    "empty_hint": "Click the button above to create your first template"
+    "empty_hint": "Create a template to reuse your server installation settings."
   },
   "setting": {
     "title": "DeEarthX Settings",
@@ -303,6 +313,8 @@
     "config_load_error": "Failed to load configuration"
   },
   "download": {
+    "latest": "Latest",
+    "recommended": "Recommended",
     "title": "Download Server",
     "subtitle": "Auto-install mod loader server",
     "step_config": "Configuration",

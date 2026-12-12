@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>MCBBS</title>
+  <g fill="currentColor">
+    <path d="M32 2 61 15 32 28 3 15Z"/>
+    <path d="M3 19 30 31v8l-8-4v-4l-11-5v4l-8-3Zm0 12 8 4v7l11 5v-7l8 4v18L3 49Z"/>
+    <path d="m15 32 3 1.5v8L15 40Z"/>
+    <path d="M34 31 61 19v8L34 39Zm0 13 27-13v18L34 62Z"/>
+  </g>
+</svg>

@@ -1,5 +1,8 @@
 {
   "common": {
+    "copy_error": "复制错误信息",
+    "copy_success": "错误信息已复制",
+    "copy_failed": "复制失败，请重试",
     "app_name": "DeEarthX",
     "version": "版本",
     "status_loading": "启动中",
@@ -34,10 +37,14 @@
     "about": "关于"
   },
   "home": {
-    "title": "让开服变得随时随地！",
-    "mode_title": "模式选择",
-    "upload_title": "拖拽或点击上传文件",
-    "upload_hint": "支持 .zip（CurseForge、MCBBS）和 .mrpack（Modrinth）格式文件",
+    "title": "从整合包快速构建你的服务端",
+    "mode_title": "制作模式",
+    "upload_title": "拖入整合包或点击选择文件",
+    "release": "松开以选择整合包",
+    "replace": "更换",
+    "remove": "移除",
+    "select_failed": "选择文件失败",
+    "zip_platforms": "CurseForge、MCBBS、MMC Pack",
     "mode_server": "开服模式",
     "mode_upload": "上传模式",
     "preparing": "准备中...",
@@ -113,7 +120,7 @@
     "suggestion_contact_support": "联系技术支持获取帮助",
     "template_select_title": "选择服务端模板",
     "template_select_desc": "为您的服务器选择一个模板，使用模板将跳过服务端安装，直接复制模板文件到服务器目录",
-    "template_official_loader": "无",
+    "template_official_loader": "标准安装（不使用模板）",
     "template_official_loader_desc": "不使用任何模板，进行标准的服务端安装流程",
     "template_name": "模板名称",
     "template_description": "描述",
@@ -129,7 +136,10 @@
   },
   "template": {
     "title": "模板管理",
-    "description": "管理您的服务端模板，创建、查看和删除模板",
+    "description": "模板描述",
+    "created": "创建时间",
+    "more": "更多",
+    "create_first": "创建第一个模板",
     "create_button": "创建模板",
     "create_title": "创建新模板",
     "name": "模板名称",
@@ -148,7 +158,7 @@
     "delete_failed": "模板删除失败",
     "create_success": "模板创建成功",
     "create_failed": "模板创建失败",
-    "open_folder": "打开文件夹",
+    "open_folder": "打开目录",
     "open_folder_success": "已打开模板文件夹",
     "open_folder_failed": "打开文件夹失败",
     "edit_button": "编辑",
@@ -156,7 +166,7 @@
     "update_success": "模板更新成功",
     "update_failed": "模板更新失败",
     "empty": "还没有模板",
-    "empty_hint": "点击上方按钮创建你的第一个模板"
+    "empty_hint": "创建模板，复用你的服务端安装配置"
   },
   "setting": {
     "title": "DeEarthX 设置",
@@ -303,6 +313,8 @@
     "config_load_error": "加载配置失败"
   },
   "download": {
+    "latest": "最新",
+    "recommended": "推荐",
     "title": "下载服务端",
     "subtitle": "自动安装模组加载器服务端",
     "step_config": "配置",

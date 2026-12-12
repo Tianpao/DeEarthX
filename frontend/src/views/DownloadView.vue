@@ -2,6 +2,7 @@
 import { CloudDownloadOutlined } from '@antdv-next/icons';
 import { useI18n } from 'vue-i18n';
 import { useDownload } from '@/composables/useDownload';
+import ErrorDetails from '@/components/ErrorDetails.vue';
 
 const { t } = useI18n();
 
@@ -88,10 +89,10 @@ const loaderLabels: Record<string, string> = {
                 <div class="tw:flex tw:items-center tw:gap-2">
                   <span>{{ v.version }}</span>
                   <a-tag v-if="selectedLoader === 'forge' && getForgeBadge(v.version)" color="blue" class="tw:text-[10px] tw:leading-none">
-                    {{ getForgeBadge(v.version) }}
+                    {{ t(`download.${getForgeBadge(v.version)}`) }}
                   </a-tag>
                   <a-tag v-if="selectedLoader === 'neoforge' && v.latest" color="green" class="tw:text-[10px] tw:leading-none">
-                    latest
+                    {{ t('download.latest') }}
                   </a-tag>
                   <a-tag v-if="selectedLoader === 'fabric' && v.stable" color="green" class="tw:text-[10px] tw:leading-none">
                     stable
@@ -177,9 +178,8 @@ const loaderLabels: Record<string, string> = {
             <div v-if="serverInstallInfo.message" class="tw:mt-1 tw:text-xs tw:text-slate-600">
               {{ serverInstallInfo.message }}
             </div>
-            <div v-if="serverInstallInfo.status === 'error'" class="tw:mt-1 tw:text-xs tw:text-red-600">
-              {{ serverInstallInfo.error }}
-            </div>
+            <ErrorDetails v-if="serverInstallInfo.status === 'error'" class="tw:mt-2 tw:text-red-600"
+              :title="t('download.install_failed')" :description="serverInstallInfo.error" />
           </div>
         </div>
       </section>

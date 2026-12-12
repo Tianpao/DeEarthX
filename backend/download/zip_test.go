@@ -31,6 +31,36 @@ func testArchive(t *testing.T, files map[string]string) []byte {
 	return buffer.Bytes()
 }
 
+func TestPreviewPlatform(t *testing.T) {
+	const curse = `{"minecraft":{"version":"1.20.1"}}`
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"CurseForge", map[string]string{"manifest.json": curse}, "curseforge"},
+		{"MCBBS with compatibility manifest", map[string]string{"manifest.json": curse, "mcbbs.packmeta": `{}`}, "mcbbs"},
+		{"MCBBS legacy", map[string]string{"manifest.json": `{"addons":[{"id":"game"}]}`}, "mcbbs"},
+		{"Modrinth", map[string]string{"modrinth.index.json": `{}`}, "modrinth"},
+		{"PCL", map[string]string{"modpack.mrpack": "nested pack"}, "modrinth"},
+		{"MultiMC", map[string]string{"mmc-pack.json": mmcTestManifest}, "multimc"},
+		{"wrapped instance", map[string]string{"实例/mmc-pack.json": mmcTestManifest}, "multimc"},
+		{"multiple instances", map[string]string{"a/mmc-pack.json": `{}`, "b/mmc-pack.json": `{}`}, ""},
+		{"unrelated zip", map[string]string{"manifest.json": `{"name":"other"}`, "docs/example/mmc-pack.json": `{}`}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := testArchive(t, tc.files)
+			r, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := PreviewPlatform(r); got != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestMultiMCArchive(t *testing.T) {
 	for _, root := range []string{"", "My Pack/"} {
 		for _, game := range []string{".minecraft/", "minecraft/"} {

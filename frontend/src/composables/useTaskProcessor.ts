@@ -17,7 +17,7 @@ import {
     PackStep,
 } from '&/events';
 import { useProgressStore } from '@/stores/progress';
-import { useErrorHandler } from '@/composables/useErrorHandler';
+import { notifyError, packError } from '@/composables/useErrorHandler';
 import * as ModpackService from '&/dex/backend/services/modpackservice';
 import { useDeearthStore } from '@/stores/deearth';
 
@@ -46,7 +46,7 @@ export function useTaskProcessor() {
                 );
             } catch (error: any) {
                 console.error('Failed to start modpack processing:', error);
-                message.error(t('home.request_failed'));
+                notifyError(t('home.request_failed'), error);
                 store.resetState();
             }
         } finally {
@@ -73,7 +73,6 @@ export function useTaskEvents() {
     const store = useProgressStore();
     const deearth = useDeearthStore();
     const { t } = useI18n();
-    const { handleError } = useErrorHandler();
     const cleanups: (() => void)[] = [];
     onMounted(() => {
         void store.checkJava();
@@ -82,7 +81,7 @@ export function useTaskEvents() {
         }));
         cleanups.push(Events.On(PackFilterError, (event) => {
             store.handleFilterModsError(event.data);
-            message.warning(event.data.error);
+            notifyError(t('home.filter_mods_error'), event.data.error, 'warning');
         }));
 
         cleanups.push(Events.On(PackStart, (event) => {
@@ -146,7 +145,8 @@ export function useTaskEvents() {
         }));
 
         cleanups.push(Events.On(PackError, (event) => {
-            handleError(event.data.error || 'Unknown error');
+            const { title, description } = packError(event.data.error);
+            notifyError(title, description);
             store.handleServerInstallError(event.data);
             store.completeTask();
         }));

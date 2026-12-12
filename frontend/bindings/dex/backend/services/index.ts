@@ -17,3 +17,7 @@ export {
     SponsorService,
     TemplateService
 };
+
+export type {
+    ModpackPreview
+} from "./models.js";

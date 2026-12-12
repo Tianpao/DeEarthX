@@ -1,26 +1,20 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue';
 import { message } from 'antdv-next';
-import { PlusOutlined, DeleteOutlined, FolderOutlined, ExclamationCircleOutlined, EditOutlined } from '@antdv-next/icons';
+import { PlusOutlined, EllipsisOutlined, FolderOutlined, ExclamationCircleOutlined, EditOutlined } from '@antdv-next/icons';
+import TemplateCard from '@/components/TemplateCard.vue';
+import type { Template } from '@/types/progress';
+import { useProgressStore } from '@/stores/progress';
+import { storeToRefs } from 'pinia';
+import { notifyError } from '@/composables/useErrorHandler';
 import { useI18n } from 'vue-i18n';
-import { GetTemplates, CreateTemplate, UpdateTemplate, DeleteTemplate, OpenTemplateFolder } from '&/dex/backend/services/templateservice';
+import { CreateTemplate, UpdateTemplate, DeleteTemplate, OpenTemplateFolder } from '&/dex/backend/services/templateservice';
 
 const { t } = useI18n();
 
-interface Template {
-    id: string;
-    metadata: {
-        name: string;
-        version: string;
-        description: string;
-        author: string;
-        created: string;
-        type: string;
-    };
-}
-
-const templates = ref<Template[]>([]);
-const loading = ref(false);
+const progress = useProgressStore();
+const { templates, loadingTemplates: loading } = storeToRefs(progress);
+const { loadTemplates } = progress;
 const showCreateModal = ref(false);
 const showDeleteModal = ref(false);
 const showEditModal = ref(false);
@@ -33,23 +27,6 @@ const newTemplate = ref({
     description: '',
     author: ''
 });
-
-async function loadTemplates() {
-    loading.value = true;
-    try {
-        const result = await GetTemplates();
-        if (result) {
-            templates.value = result;
-        } else {
-            message.error(t('home.template_load_failed'));
-        }
-    } catch (error) {
-        console.error('加载模板列表失败:', error);
-        message.error(t('home.template_load_failed'));
-    } finally {
-        loading.value = false;
-    }
-}
 
 function openCreateModal() {
     newTemplate.value = {
@@ -79,7 +56,7 @@ async function createTemplate() {
         await loadTemplates();
     } catch (error) {
         console.error('创建模板失败:', error);
-        message.error(t('template.create_failed'));
+        notifyError(t('template.create_failed'), error);
     }
 }
 
@@ -98,7 +75,7 @@ async function confirmDelete() {
         await loadTemplates();
     } catch (error) {
         console.error('删除模板失败:', error);
-        message.error(t('template.delete_failed'));
+        notifyError(t('template.delete_failed'), error);
     }
 }
 
@@ -107,7 +84,7 @@ async function openTemplateFolder(template: Template) {
         await OpenTemplateFolder(template.id);
     } catch (error) {
         console.error('打开文件夹失败:', error);
-        message.error(t('template.open_folder_failed'));
+        notifyError(t('template.open_folder_failed'), error);
     }
 }
 
@@ -141,7 +118,7 @@ async function updateTemplate() {
         await loadTemplates();
     } catch (error) {
         console.error('更新模板失败:', error);
-        message.error(t('template.update_failed'));
+        notifyError(t('template.update_failed'), error);
     }
 }
 
@@ -171,33 +148,11 @@ onMounted(() => {
                         </div>
                         <h2>{{ t('template.empty') }}</h2>
                         <p>{{ t('template.empty_hint') }}</p>
+                        <a-button type="primary" class="tw:mt-5" @click="openCreateModal">{{ t('template.create_first') }}</a-button>
                     </div>
 
                     <div v-else class="template-grid">
-                        <article
-                            v-for="template in templates"
-                            :key="template.id"
-                            class="template-card"
-                        >
-                            <div class="tw:flex tw:items-start tw:justify-between tw:gap-3">
-                                <div class="tw:min-w-0 tw:flex-1">
-                                    <h3 class="template-name">{{ template.metadata.name }}</h3>
-                                    <p class="tw:mt-2 tw:line-clamp-3 tw:text-sm tw:leading-6 tw:text-slate-500">{{ template.metadata.description }}</p>
-                                </div>
-                                <a-tag class="template-version" :bordered="false">{{ template.metadata.version }}</a-tag>
-                            </div>
-
-                            <div class="template-meta">
-                                <div class="tw:min-w-0">
-                                    <div class="tw:text-xs tw:text-slate-400">{{ t('template.author') }}</div>
-                                    <div class="tw:truncate tw:text-sm tw:text-slate-700">{{ template.metadata.author || '-' }}</div>
-                                </div>
-                                <div class="tw:min-w-0">
-                                    <div class="tw:text-xs tw:text-slate-400">Created</div>
-                                    <div class="tw:truncate tw:text-sm tw:text-slate-700">{{ template.metadata.created }}</div>
-                                </div>
-                            </div>
-
+                        <TemplateCard v-for="template in templates" :key="template.id" :metadata="template.metadata">
                             <div class="template-actions">
                                 <a-button size="small" @click="openTemplateFolder(template)" class="template-action-button template-action-button--subtle">
                                     <template #icon>
@@ -211,14 +166,16 @@ onMounted(() => {
                                     </template>
                                     <span>{{ t('template.edit_button') }}</span>
                                 </a-button>
-                                <a-button size="small" danger @click="openDeleteModal(template)" class="template-action-button template-action-button--danger">
-                                    <template #icon>
-                                        <DeleteOutlined />
-                                    </template>
-                                    <span>{{ t('template.delete_button') }}</span>
-                                </a-button>
+                                <a-dropdown :trigger="['click']" :menu="{
+                                    items: [{ key: 'delete', danger: true, label: t('template.delete_button') }],
+                                    onClick: () => openDeleteModal(template)
+                                }">
+                                    <a-button size="small" type="text" class="template-action-button" :aria-label="t('template.more')" :title="t('template.more')">
+                                        <template #icon><EllipsisOutlined /></template>
+                                    </a-button>
+                                </a-dropdown>
                             </div>
-                        </article>
+                        </TemplateCard>
                     </div>
                 </a-spin>
             </section>
@@ -251,13 +208,13 @@ onMounted(() => {
             v-model:open="showDeleteModal"
             :title="t('template.delete_title')"
             @ok="confirmDelete"
-            :ok-text="t('common.confirm')"
+            :ok-text="t('template.delete_button')"
             :cancel-text="t('common.cancel')"
-            ok-type="danger"
+            :ok-button-props="{ danger: true }"
         >
             <div class="tw:flex tw:items-start tw:gap-3">
                 <ExclamationCircleOutlined style="font-size: 24px; color: #ff4d4f;" />
-                <div>
+                <div class="tw:min-w-0 tw:wrap-anywhere">
                     <p class="tw:mb-2">{{ t('template.delete_confirm', { name: deletingTemplate?.metadata.name }) }}</p>
                     <p class="tw:text-sm tw:text-gray-500">{{ t('template.delete_warning') }}</p>
                 </div>
@@ -299,10 +256,7 @@ onMounted(() => {
 .template-empty h2 { margin: 0; font-size: 16px; font-weight: 500; }
 .template-empty p { max-width: 400px; margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: var(--ant-color-text-secondary); }
 .template-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; min-height: 100px; }
-.template-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--ant-color-border-secondary); border-radius: 10px; background: var(--ant-color-bg-container); }
-.template-name { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.template-version { margin: 0; max-width: 40%; white-space: normal; overflow-wrap: anywhere; background: var(--ant-color-primary-bg); color: var(--ant-color-primary-text); }
-.template-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: auto; padding-block: 20px; }
+.template-actions > :first-child { margin-right: auto; }
 .template-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--ant-color-border-secondary); }
 @media (max-width: 720px) {
     .template-header { display: flex; flex-direction: column; }
@@ -352,7 +306,4 @@ onMounted(() => {
     color: var(--ant-color-primary-text);
 }
 
-.template-action-button--danger {
-    font-weight: 600;
-}
 </style>

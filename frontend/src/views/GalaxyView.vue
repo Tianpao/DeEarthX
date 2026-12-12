@@ -81,6 +81,7 @@ import { ref, computed, inject, watch } from 'vue';
 import { UploadOutlined, SendOutlined } from '@antdv-next/icons';
 import { message } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
+import { notifyError } from '@/composables/useErrorHandler';
 import { ExtractModIDs, SubmitModIDs } from '&/dex/backend/services/galaxy';
 import FileSelector from '@/components/FileSelector.vue';
 
@@ -170,7 +171,7 @@ const handleUpload = async () => {
         }
     } catch (error) {
         console.error('上传失败:', error);
-        message.error(t('galaxy.upload_error'));
+        notifyError(t('galaxy.upload_error'), error);
     } finally {
         uploading.value = false;
         droppedFiles.value = [];
@@ -187,7 +188,7 @@ const handleSubmit = async () => {
         message.success(t('galaxy.submit_success', { type: modTypeText }));
         modidList.value = [];
     } catch (error) {
-        message.error(t('galaxy.submit_error'));
+        notifyError(t('galaxy.submit_error'), error);
     } finally {
         submitting.value = false;
         confirmOpen.value = false;

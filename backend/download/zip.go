@@ -10,6 +10,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"dex/backend/platform"
 )
 
 // Blacklisted paths that are skipped during overrides extraction.
@@ -92,6 +94,52 @@ func ExtractMrpackFromZip(buffer []byte, filename ...string) ([]byte, error) {
 	return buffer, nil
 }
 
+// PreviewPlatform inspects directory entries and only reads manifest.json when
+// needed to distinguish older MCBBS exports from CurseForge packs.
+func PreviewPlatform(reader *zip.Reader) string {
+	var manifest *zip.File
+	for _, f := range reader.File {
+		switch f.Name {
+		case "modpack.mrpack":
+			return "modrinth"
+		case "mcbbs.packmeta":
+			// HMCL may also include a compatibility CurseForge manifest.
+			return "mcbbs"
+		case "manifest.json", "modrinth.index.json", "mmc-pack.json":
+			if manifest == nil {
+				manifest = f
+			}
+		}
+	}
+	if manifest == nil {
+		manifest, _ = wrappedMultiMCManifest(reader)
+	}
+	if manifest == nil {
+		return ""
+	}
+	if manifest.Name == "manifest.json" {
+		r, err := manifest.Open()
+		if err != nil {
+			return ""
+		}
+		defer r.Close()
+		var header struct {
+			Addons    json.RawMessage `json:"addons"`
+			Minecraft json.RawMessage `json:"minecraft"`
+		}
+		if json.NewDecoder(io.LimitReader(r, 4<<20)).Decode(&header) != nil {
+			return ""
+		}
+		if header.Addons != nil {
+			return "mcbbs"
+		}
+		if header.Minecraft == nil {
+			return ""
+		}
+	}
+	return platform.WhatPlatform(path.Base(manifest.Name))
+}
+
 // ProcessZipEntries scans a ZIP buffer for supported modpack manifests
 // and returns parsed information about the modpack.
 func ProcessZipEntries(buffer []byte) (*ZipInfo, error) {
@@ -134,16 +182,9 @@ func ProcessZipEntries(buffer []byte) (*ZipInfo, error) {
 		}
 	}
 
-	// Some launchers wrap the exported instance in a single top-level directory.
-	var candidate *zip.File
-	for _, f := range reader.File {
-		parts := strings.Split(f.Name, "/")
-		if len(parts) == 2 && parts[1] == "mmc-pack.json" && parts[0] != "" && parts[0] != "." && parts[0] != ".." && !strings.ContainsAny(parts[0], `\:`) {
-			if candidate != nil {
-				return nil, fmt.Errorf("multiple MultiMC instances in archive")
-			}
-			candidate = f
-		}
+	candidate, err := wrappedMultiMCManifest(reader)
+	if err != nil {
+		return nil, err
 	}
 	if candidate != nil {
 		rc, err := candidate.Open()
@@ -162,6 +203,21 @@ func ProcessZipEntries(buffer []byte) (*ZipInfo, error) {
 		return &ZipInfo{ManifestType: "mmc-pack.json", ManifestData: manifest, FileCount: len(reader.File), archiveRoot: path.Dir(candidate.Name) + "/"}, nil
 	}
 	return nil, fmt.Errorf("no manifest file found in modpack (expected manifest.json, modrinth.index.json or mmc-pack.json)")
+}
+
+// Some launchers wrap the exported instance in a single top-level directory.
+func wrappedMultiMCManifest(reader *zip.Reader) (*zip.File, error) {
+	var candidate *zip.File
+	for _, f := range reader.File {
+		parts := strings.Split(f.Name, "/")
+		if len(parts) == 2 && parts[1] == "mmc-pack.json" && parts[0] != "" && parts[0] != "." && parts[0] != ".." && !strings.ContainsAny(parts[0], `\:`) {
+			if candidate != nil {
+				return nil, fmt.Errorf("multiple MultiMC instances in archive")
+			}
+			candidate = f
+		}
+	}
+	return candidate, nil
 }
 
 // UnzipOverrides extracts overrides/ (or the MultiMC game directory) into the instance directory.

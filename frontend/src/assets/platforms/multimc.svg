@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>MultiMC</title>
+  <path fill="currentColor" d="M1 9a8 8 0 0 1 8-8h46a8 8 0 0 1 8 8v9h-6v-6h-7v9h-6v-6h-7v-4h-6v7h-7v-6h-5v10h-6v-7H7v3H1Z"/>
+  <path fill="currentColor" d="M1 23h6v32a2 2 0 0 0 2 2h46a2 2 0 0 0 2-2V23h6v32a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="6" d="M32 38c-5-6-8-9-12-9a9 9 0 0 0 0 18c8 0 16-18 24-18a9 9 0 0 1 0 18c-4 0-7-3-12-9Z"/>
+</svg>

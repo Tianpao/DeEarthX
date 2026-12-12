@@ -3,8 +3,12 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowLeftOutlined, CloseOutlined } from '@antdv-next/icons';
 import { useProductionProgress } from '@/composables/useProductionProgress';
+import { useI18n } from 'vue-i18n';
+import { packError } from '@/composables/useErrorHandler';
+import ErrorDetails from '@/components/ErrorDetails.vue';
 
 const router = useRouter();
+const { t } = useI18n();
 const { store, done, failed, step, title, percent, detail } = useProductionProgress();
 function cancelFailedTask() {
     if (!failed.value) return;
@@ -88,8 +92,12 @@ const meters = computed(() => [
                     <div v-if="done && store.serverInstallInfo.installPath" class="tw:mt-3 tw:break-all tw:text-xs">
                         <a-typography-text copyable type="secondary" class="tw:!text-xs">{{ store.serverInstallInfo.installPath }}</a-typography-text>
                     </div>
-                    <a-alert v-if="failed" type="error" show-icon :title="store.serverInstallInfo.error || '制作失败'" />
-                    <a-alert v-if="store.filterModsInfo.status === 'error'" class="tw:mt-3" type="warning" show-icon :title="store.filterModsInfo.error || '模组筛选失败'" />
+                    <a-alert v-if="failed" type="error" show-icon>
+                        <template #title><ErrorDetails v-bind="packError(store.serverInstallInfo.error)" /></template>
+                    </a-alert>
+                    <a-alert v-if="store.filterModsInfo.status === 'error'" class="tw:mt-3" type="warning" show-icon>
+                        <template #title><ErrorDetails :title="t('home.filter_mods_error')" :description="store.filterModsInfo.error" /></template>
+                    </a-alert>
                 </div>
             </template>
 

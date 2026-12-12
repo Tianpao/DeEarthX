@@ -5,6 +5,8 @@ import type { SelectProps } from 'antdv-next';
 import type { ProgressStatus, ServerInstallInfo, FilterModsInfo, Template } from '@/types/progress';
 import i18n from '@/utils/i18n';
 import { HasJava } from '&/dex/backend/services/configservice';
+import { GetTemplates } from '&/dex/backend/services/templateservice';
+import { notifyError } from '@/composables/useErrorHandler';
 
 // 获取 i18n 的 t 函数
 const t = i18n.global.t.bind(i18n.global);
@@ -41,7 +43,8 @@ export const useProgressStore = defineStore('progress', () => {
     const templates = ref<Template[]>([]);
     const loadingTemplates = ref(false);
     const selectedTemplate = ref<string>('0');
-    const currentTemplateName = ref<string>('');
+    const currentTemplateName = computed(() => templates.value.find(item => item.id === selectedTemplate.value)?.metadata.name
+        ?? t('home.template_official_loader'));
 
     // 进度状态
     const unzipProgress = ref<ProgressStatus>({ status: 'active', percent: 0, display: true });
@@ -301,13 +304,11 @@ export const useProgressStore = defineStore('progress', () => {
     async function loadTemplates() {
         loadingTemplates.value = true;
         try {
-            const { GetTemplates } = await import('&/dex/backend/services/templateservice');
             const result = await GetTemplates();
-            if (result) {
-                templates.value = result;
-            }
+            templates.value = result ?? [];
+            if (!templates.value.some(item => item.id === selectedTemplate.value)) selectedTemplate.value = '0';
         } catch (error) {
-            console.error('加载模板列表失败:', error);
+            notifyError(t('home.template_load_failed'), error);
         } finally {
             loadingTemplates.value = false;
         }
@@ -321,14 +322,6 @@ export const useProgressStore = defineStore('progress', () => {
     function selectTemplate(templateId: string) {
         selectedTemplate.value = templateId;
         showTemplateModal.value = false;
-        if (templateId === '0') {
-            currentTemplateName.value = t('home.template_official_loader');
-        } else {
-            const template = templates.value.find(t => t.id === templateId);
-            if (template) {
-                currentTemplateName.value = template.metadata.name;
-            }
-        }
     }
 
     return {

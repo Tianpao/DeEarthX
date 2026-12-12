@@ -157,7 +157,7 @@ defineExpose({
 </script>
 
 <template>
-    <div v-if="isVisible && currentSponsor" class="sponsor-ad" @click.stop="openSponsorUrl" @mousedown.stop @mouseup.stop>
+    <div v-if="isVisible && currentSponsor" class="sponsor-ad" :title="currentSponsor.name" @click.stop="openSponsorUrl" @mousedown.stop @mouseup.stop>
         <div ref="contentEl" class="sponsor-content">
             <img :src="currentSponsor.imageUrl" :alt="currentSponsor.name" class="sponsor-logo" />
             <span class="sponsor-name">{{ currentSponsor.name }}</span>
@@ -167,6 +167,10 @@ defineExpose({
 
 <style scoped>
 .sponsor-ad {
+    box-sizing: border-box;
+    width: 132px;
+    height: 26px;
+    min-width: 36px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -182,24 +186,35 @@ defineExpose({
     overflow: hidden;
 }
 
+@media (max-width: 435px) {
+    .sponsor-ad { margin-left: 0; }
+}
+
 .sponsor-ad:hover {
     background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.25) 100%);
     border-color: rgba(251, 191, 36, 0.5);
 }
 
 .sponsor-content {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
 .sponsor-logo {
+    flex: none;
     width: 16px;
     height: 16px;
     object-fit: contain;
 }
 
 .sponsor-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 12px;
     font-weight: 500;
     color: #92400e;

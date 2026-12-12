@@ -2,6 +2,7 @@ import { onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 import { useDownloadStore } from '@/stores/download';
+import { errorText } from '@/composables/useErrorHandler';
 import { Events } from '@wailsio/runtime';
 import * as DownloadService from '&/dex/backend/services/downloadservice';
 import {
@@ -38,8 +39,8 @@ export function useDownload() {
       autoInstall.value
     ).then(res => {
       if (res) installPath.value = res;
-    }).catch(() => {
-      store.handleServerInstallError(t('download.install_failed'));
+    }).catch(error => {
+      store.handleServerInstallError(errorText(error) || t('download.install_error'));
     });
   }
 
