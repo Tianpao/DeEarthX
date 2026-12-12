@@ -33,7 +33,7 @@ watch(() => droppedFilePaths?.value ?? [], paths => {
     <div class="tw:h-full tw:w-full tw:flex tw:flex-col tw:justify-center tw:items-center tw:p-4">
         <div class="tw:w-full tw:max-w-2xl tw:flex tw:flex-col tw:items-center">
             <div>
-                <h1 class="tw:text-4xl tw:text-center">{{ t('common.app_name') }}</h1>
+                <h1 class="tw:text-4xl tw:text-center tw:animate-pulse">{{ t('common.app_name') }}</h1>
                 <h1 class="tw:text-sm tw:text-gray-500 tw:text-center">{{ t('home.title') }}</h1>
             </div>
             <div class="tw:w-full tw:max-w-md">
