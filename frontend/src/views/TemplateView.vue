@@ -151,46 +151,43 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="tw:h-full tw:w-full tw:overflow-y-auto tw:p-6">
-        <div class="tw:mx-auto tw:flex tw:w-full tw:max-w-6xl tw:flex-col tw:gap-6">
-            <div class="tw:flex tw:flex-col tw:gap-3 md:tw:flex-row md:tw:items-end md:tw:justify-between">
-                <div>
-                    <h1 class="tw:text-2xl tw:font-semibold tw:text-slate-900">{{ t('template.title') }}</h1>
-                    <p class="tw:mt-1 tw:text-sm tw:text-slate-500">{{ t('template.description') }}</p>
-                </div>
-                <a-button type="primary" @click="openCreateModal" class="template-action-button tw:w-full md:tw:w-auto">
+    <div class="ui-page">
+        <div class="ui-container">
+            <header class="ui-page-header template-header">
+                <h1>{{ t('template.title') }}</h1>
+                <a-button type="primary" @click="openCreateModal" class="template-action-button create-button">
                     <template #icon>
                         <PlusOutlined />
                     </template>
                     <span>{{ t('template.create_button') }}</span>
                 </a-button>
-            </div>
+            </header>
 
-            <section class="tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:p-5 tw:shadow-sm">
+            <section class="ui-panel templates-panel">
                 <a-spin :spinning="loading">
-                    <div v-if="templates.length === 0 && !loading" class="tw:flex tw:flex-col tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-dashed tw:border-slate-200 tw:bg-slate-50 tw:px-6 tw:py-16 tw:text-center">
-                        <div class="tw:mb-4 tw:flex tw:h-14 tw:w-14 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-slate-200 tw:bg-white tw:text-slate-400">
+                    <div v-if="templates.length === 0 && !loading" class="template-empty">
+                        <div class="empty-icon">
                             <FolderOutlined style="font-size: 26px;" />
                         </div>
-                        <p class="tw:text-base tw:font-medium tw:text-slate-700">{{ t('template.empty') }}</p>
-                        <p class="tw:mt-2 tw:max-w-md tw:text-sm tw:text-slate-500">{{ t('template.empty_hint') }}</p>
+                        <h2>{{ t('template.empty') }}</h2>
+                        <p>{{ t('template.empty_hint') }}</p>
                     </div>
 
-                    <div v-else class="tw:grid tw:grid-cols-1 tw:gap-4 md:tw:grid-cols-2 xl:tw:grid-cols-3">
+                    <div v-else class="template-grid">
                         <article
                             v-for="template in templates"
                             :key="template.id"
-                            class="tw:flex tw:min-h-[220px] tw:flex-col tw:rounded-xl tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-5 tw:shadow-sm tw:transition-colors hover:tw:border-slate-300"
+                            class="template-card"
                         >
                             <div class="tw:flex tw:items-start tw:justify-between tw:gap-3">
                                 <div class="tw:min-w-0 tw:flex-1">
-                                    <h3 class="tw:truncate tw:text-base tw:font-semibold tw:text-slate-900">{{ template.metadata.name }}</h3>
+                                    <h3 class="template-name">{{ template.metadata.name }}</h3>
                                     <p class="tw:mt-2 tw:line-clamp-3 tw:text-sm tw:leading-6 tw:text-slate-500">{{ template.metadata.description }}</p>
                                 </div>
-                                <a-tag color="blue">{{ template.metadata.version }}</a-tag>
+                                <a-tag class="template-version" :bordered="false">{{ template.metadata.version }}</a-tag>
                             </div>
 
-                            <div class="tw:mt-5 tw:grid tw:grid-cols-2 tw:gap-3 tw:rounded-lg tw:border tw:border-slate-200 tw:bg-white tw:p-3">
+                            <div class="template-meta">
                                 <div class="tw:min-w-0">
                                     <div class="tw:text-xs tw:text-slate-400">{{ t('template.author') }}</div>
                                     <div class="tw:truncate tw:text-sm tw:text-slate-700">{{ template.metadata.author || '-' }}</div>
@@ -201,16 +198,16 @@ onMounted(() => {
                                 </div>
                             </div>
 
-                            <div class="tw:mt-4 tw:flex tw:flex-wrap tw:gap-2 tw:border-t tw:border-slate-200 tw:pt-4">
+                            <div class="template-actions">
                                 <a-button size="small" @click="openTemplateFolder(template)" class="template-action-button template-action-button--subtle">
                                     <template #icon>
-                                        <FolderOutlined />
+                                        <FolderOutlined class="ui-mint-icon" />
                                     </template>
                                     <span>{{ t('template.open_folder') }}</span>
                                 </a-button>
                                 <a-button size="small" @click="openEditModal(template)" class="template-action-button template-action-button--subtle">
                                     <template #icon>
-                                        <EditOutlined />
+                                        <EditOutlined class="ui-mint-icon" />
                                     </template>
                                     <span>{{ t('template.edit_button') }}</span>
                                 </a-button>
@@ -293,13 +290,33 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.template-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.template-header h1 { grid-column: 2; }
+.create-button { justify-self: end; }
+.templates-panel { container-type: inline-size; }
+.template-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 16px; text-align: center; }
+.empty-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 20px; border-radius: 14px; background: var(--ant-color-primary-bg); color: var(--ui-icon-mint); }
+.template-empty h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.template-empty p { max-width: 400px; margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: var(--ant-color-text-secondary); }
+.template-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; min-height: 100px; }
+.template-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--ant-color-border-secondary); border-radius: 10px; background: var(--ant-color-bg-container); }
+.template-name { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.template-version { margin: 0; max-width: 40%; white-space: normal; overflow-wrap: anywhere; background: var(--ant-color-primary-bg); color: var(--ant-color-primary-text); }
+.template-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: auto; padding-block: 20px; }
+.template-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--ant-color-border-secondary); }
+@media (max-width: 720px) {
+    .template-header { display: flex; flex-direction: column; }
+}
+@media (max-width: 600px) {
+    .template-empty { padding: 32px 8px; }
+}
 .template-action-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
     min-height: 34px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .template-action-button :deep(.ant-btn-icon) {
@@ -325,14 +342,14 @@ onMounted(() => {
 }
 
 .template-action-button--subtle {
-    border-color: #dbe5f0;
-    background: #ffffff;
-    color: #0f172a;
+    border-color: var(--ant-color-border);
+    background: var(--ant-color-bg-container);
+    color: var(--ant-color-text);
 }
 
 .template-action-button--subtle:hover {
-    border-color: #8ddfc7;
-    color: #0f172a;
+    border-color: var(--ant-color-primary);
+    color: var(--ant-color-primary-text);
 }
 
 .template-action-button--danger {

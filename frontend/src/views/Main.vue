@@ -30,17 +30,16 @@ watch(() => droppedFilePaths?.value ?? [], paths => {
 </script>
 
 <template>
-    <div class="tw:h-full tw:w-full tw:flex tw:flex-col tw:justify-center tw:items-center tw:p-4">
-        <div class="tw:w-full tw:max-w-2xl tw:flex tw:flex-col tw:items-center">
-            <div>
+    <div class="tw:h-full tw:w-full tw:flex tw:flex-col tw:items-center tw:overflow-y-auto tw:p-4">
+        <div class="tw:w-full tw:max-w-2xl tw:my-auto tw:flex tw:flex-col tw:items-center">
+            <header class="tw:mb-5">
                 <h1 class="tw:text-4xl tw:text-center tw:animate-pulse">{{ t('common.app_name') }}</h1>
-                <h1 class="tw:text-sm tw:text-gray-500 tw:text-center">{{ t('home.title') }}</h1>
-            </div>
+            </header>
             <div class="tw:w-full tw:max-w-md">
                 <FileSelector :accept="['zip', 'mrpack']" :multiple="false" :disabled="store.uploadDisabled"
                     v-model:files="filePaths" @remove="handleFileRemove" :title="t('home.upload_title')" :hint="t('home.upload_hint')" />
             </div>
-            <div class="tw:flex tw:items-center tw:gap-2 tw:mt-8">
+            <div class="tw:flex tw:flex-wrap tw:justify-center tw:items-center tw:gap-3 tw:mt-6">
                 <a-popover :trigger="['hover', 'click']" :content="store.javaChecking ? '正在检测本机 Java 环境' : '未检测到本机java环境 请安装java'" :open="store.javaAvailable ? false : undefined">
                     <span>
                         <a-select :options="store.modeOptions" :value="store.selectedMode" :disabled="store.isProcessing"
@@ -50,9 +49,9 @@ watch(() => droppedFilePaths?.value ?? [], paths => {
                 </a-popover>
                 <a-button v-if="store.selectedMode === 'server'" :disabled="store.isProcessing" @click="store.openTemplateModal">{{ t('home.template_select_button') }}</a-button>
             </div>
-            <div v-if="store.selectedMode === 'server'" class="tw:text-xs tw:text-gray-500 tw:mt-2">{{ t('home.template_selected') }}: {{ store.currentTemplateName }}</div>
+            <div v-if="store.selectedMode === 'server'" class="tw:text-xs tw:text-gray-500 tw:mt-2 tw:text-center tw:wrap-anywhere">{{ t('home.template_selected') }}: {{ store.currentTemplateName }}</div>
             <a-button :disabled="store.startButtonDisabled || (store.selectedMode === 'server' && (!store.javaAvailable || store.javaChecking))"
-                type="primary" @click="handleStartProcess" style="margin-top: 6px">{{ t('common.start') }}</a-button>
+                type="primary" @click="handleStartProcess" class="tw:mt-4">{{ t('common.start') }}</a-button>
         </div>
         <a-modal v-model:open="store.showTemplateModal" :title="t('home.template_select_title')" :footer="null" width="700px">
             <a-spin :spinning="store.loadingTemplates">

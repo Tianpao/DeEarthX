@@ -147,98 +147,91 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="tw:h-full tw:w-full tw:overflow-y-auto tw:p-6">
-        <div class="tw:mx-auto tw:flex tw:w-full tw:max-w-5xl tw:flex-col tw:gap-6">
-            <section class="tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:p-4 tw:shadow-sm">
-                <div class="tw:flex tw:flex-col tw:gap-3 md:tw:flex-row md:tw:items-start md:tw:justify-end">
-                    <div class="tw:w-full tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-2.5 md:tw:max-w-[248px]">
-                        <dl class="tw:space-y-1.5">
-                            <div class="tw:flex tw:items-center tw:justify-between tw:gap-3">
-                                <dt class="tw:text-[11px] tw:text-slate-500">{{ t('about.current_version') }}</dt>
-                                <dd class="tw:text-xs tw:font-semibold tw:text-slate-900">{{ currentVersion }}</dd>
-                            </div>
-                            <div class="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:border-slate-200 tw:pt-1.5">
-                                <dt class="tw:text-[11px] tw:text-slate-500">{{ t('about.build_time') }}</dt>
-                                <dd class="tw:text-[11px] tw:font-medium tw:text-slate-700">{{ buildTime }}</dd>
-                            </div>
-                            <div class="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:border-slate-200 tw:pt-1.5">
-                                <dt class="tw:text-[11px] tw:text-slate-500">GitHub</dt>
-                                <dd>
-                                    <button
-                                        type="button"
-                                        class="tw:inline-flex tw:items-center tw:gap-1 tw:text-[10px] tw:font-medium tw:text-slate-700 tw:transition-colors hover:tw:text-slate-900"
-                                        @click="openGithub"
-                                    >
-                                        <GithubOutlined class="tw:text-[11px]" />
-                                        <span>DeEarthX</span>
-                                    </button>
-                                </dd>
-                            </div>
-                        </dl>
+    <div class="ui-page">
+        <div class="ui-container">
+            <header class="ui-page-header">
+                <h1>{{ t('menu.about') }}</h1>
+            </header>
+            <section class="ui-panel about-overview">
+                <div class="about-brand">
+                    <img src="/icons/32x32.png" alt="" class="about-logo" />
+                    <div>
+                        <h2>{{ t('common.app_name') }}</h2>
+                        <a-button type="link" class="github-link" @click="openGithub">
+                            <template #icon><GithubOutlined /></template>
+                            GitHub
+                        </a-button>
                     </div>
                 </div>
+                <dl class="version-info">
+                    <div>
+                        <dt>{{ t('about.current_version') }}</dt>
+                        <dd>{{ currentVersion }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t('about.build_time') }}</dt>
+                        <dd>{{ buildTime }}</dd>
+                    </div>
+                </dl>
             </section>
 
-            <section class="tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:p-5 tw:shadow-sm">
-                <div class="tw:mb-4">
-                    <h2 class="tw:text-lg tw:font-semibold tw:text-slate-900">{{ t('about.development_team') }}</h2>
-                    <p class="tw:mt-1 tw:text-sm tw:text-slate-500">{{ t('about.development_team_desc') }}</p>
+            <section class="ui-panel">
+                <div class="about-section-header">
+                    <h2>{{ t('about.development_team') }}</h2>
+                    <p>{{ t('about.development_team_desc') }}</p>
                 </div>
 
-                <div class="tw:flex tw:flex-col tw:gap-3">
+                <div class="about-list">
                     <article
                         v-for="item in thanksList"
                         :key="item.id"
-                        class="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4"
+                        class="member-row"
                     >
                         <div class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-3">
-                            <img class="tw:h-12 tw:w-12 tw:rounded-lg tw:object-cover tw:ring-1 tw:ring-slate-200" :src="item.avatar" :alt="item.name">
+                            <img class="member-avatar" :src="item.avatar" :alt="item.name">
                             <div class="tw:min-w-0 tw:flex-1">
                                 <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-                                    <h3 class="tw:text-sm tw:font-semibold tw:text-slate-900">{{ item.name }}</h3>
-                                    <span class="tw:inline-flex tw:items-center tw:rounded-md tw:bg-emerald-50 tw:px-2.5 tw:py-1 tw:text-xs tw:font-medium tw:text-emerald-700">
+                                    <h3 class="member-name">{{ item.name }}</h3>
+                                    <span class="contribution-badge">
                                         {{ item.contribution }}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="tw:ml-auto tw:flex tw:justify-end">
-                            <a-button
-                                v-if="item.bilibiliUrl"
-                                type="default"
-                                size="middle"
-                                class="tw:min-w-[96px]"
-                                @click="openBilibili(item.bilibiliUrl)"
-                            >
-                                {{ t('about.bilibili_home') }}
-                            </a-button>
-                        </div>
+                        <a-button
+                            v-if="item.bilibiliUrl"
+                            type="default"
+                            class="member-link"
+                            @click="openBilibili(item.bilibiliUrl)"
+                        >
+                            {{ t('about.bilibili_home') }}
+                        </a-button>
                     </article>
                 </div>
             </section>
 
-            <section class="tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:p-5 tw:shadow-sm">
-                <div class="tw:mb-4">
-                    <h2 class="tw:text-lg tw:font-semibold tw:text-slate-900">{{ t('about.sponsor') }}</h2>
-                    <p class="tw:mt-1 tw:text-sm tw:text-slate-500">{{ t('about.sponsor_desc') }}</p>
+            <section class="ui-panel">
+                <div class="about-section-header">
+                    <h2>{{ t('about.sponsor') }}</h2>
+                    <p>{{ t('about.sponsor_desc') }}</p>
                 </div>
 
-                <div class="tw:flex tw:flex-col tw:gap-3">
+                <div class="about-list">
                     <button
                         v-for="sponsor in sponsors"
                         :key="sponsor.id"
                         type="button"
-                        class="tw:flex tw:w-full tw:flex-col tw:gap-3 tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4 tw:text-left tw:transition-colors hover:tw:border-slate-300 hover:tw:bg-slate-100 md:tw:flex-row md:tw:items-center md:tw:justify-between"
+                        class="sponsor-row"
                         @click="contant(sponsor)"
                     >
                         <div class="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
-                            <div class="tw:flex tw:h-12 tw:w-12 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-slate-200 tw:bg-white">
+                            <div class="sponsor-logo">
                                 <img class="tw:max-h-8 tw:max-w-8 tw:object-contain" :src="sponsor.imageUrl" :alt="sponsor.name">
                             </div>
                             <div class="tw:min-w-0">
                                 <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-                                    <h3 class="tw:text-sm tw:font-semibold tw:text-slate-900">{{ sponsor.name }}</h3>
+                                    <h3 class="member-name">{{ sponsor.name }}</h3>
                                     <span
                                         class="tw:inline-flex tw:items-center tw:rounded-md tw:px-2.5 tw:py-1 tw:text-xs tw:font-medium"
                                         :class="sponsorToneClasses[sponsor.tone]"
@@ -248,10 +241,46 @@ onMounted(() => {
                                 </div>
                             </div>
                         </div>
-                        <span class="tw:text-sm tw:font-medium tw:text-slate-500">{{ t('about.visit_website') }}</span>
+                        <span class="sponsor-link">{{ t('about.visit_website') }}</span>
                     </button>
                 </div>
             </section>
         </div>
     </div>
 </template>
+
+<style scoped>
+.about-overview { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+.about-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.about-logo { width: 44px; height: 44px; object-fit: contain; }
+.about-brand h2 { margin: 0; font-size: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.github-link { height: auto; padding: 0; margin-top: 6px; font-size: 13px; }
+.version-info { display: flex; flex-wrap: wrap; gap: 20px 40px; margin: 0; }
+.version-info > div { min-width: 0; }
+.version-info dt { font-size: 12px; color: var(--ant-color-text-secondary); }
+.version-info dd { margin: 8px 0 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.about-section-header { margin-bottom: 8px; }
+.about-section-header h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.about-section-header p { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--ant-color-text-secondary); }
+.about-list { display: flex; flex-direction: column; }
+.member-row, .sponsor-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+.member-row + .member-row, .sponsor-row + .sponsor-row { border-top: 1px solid var(--ant-color-border-secondary); }
+.member-row:last-child, .sponsor-row:last-child { padding-bottom: 0; }
+.member-avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; object-fit: cover; border: 1px solid var(--ant-color-border-secondary); }
+.member-name { margin: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.contribution-badge { padding: 3px 8px; border-radius: 6px; background: var(--ant-color-primary-bg); color: var(--ant-color-primary-text); font-size: 12px; line-height: 1.6; }
+.member-link { flex-shrink: 0; }
+.sponsor-row { text-align: left; background: transparent; cursor: pointer; }
+.sponsor-row > div { min-width: 0; }
+.sponsor-logo { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; }
+.sponsor-link { flex-shrink: 0; color: var(--ant-color-text-secondary); font-size: 13px; }
+.sponsor-row:hover .sponsor-link { color: var(--ant-color-primary-text); }
+.sponsor-row:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 4px; border-radius: 4px; }
+@media (max-width: 600px) {
+    .about-overview { flex-direction: column; align-items: stretch; gap: 24px; }
+    .version-info { padding-top: 20px; border-top: 1px solid var(--ant-color-border-secondary); }
+    .member-row, .sponsor-row { flex-wrap: wrap; }
+    .member-row > div, .sponsor-row > div { flex-basis: 100%; }
+    .member-link, .sponsor-link { margin-left: 52px; }
+}
+</style>

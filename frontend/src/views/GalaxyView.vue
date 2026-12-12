@@ -1,47 +1,35 @@
 <template>
-    <div class="tw:h-full tw:w-full tw:overflow-y-auto tw:p-6">
-        <div class="tw:mx-auto tw:flex tw:w-full tw:max-w-4xl tw:flex-col tw:gap-6">
-            <div>
-                <h1 class="tw:text-2xl tw:font-semibold tw:text-slate-900">{{ t('galaxy.title') }}</h1>
-                <p class="tw:mt-1 tw:text-sm tw:text-slate-500">{{ t('galaxy.subtitle') }}</p>
-            </div>
+    <div class="ui-page">
+        <div class="ui-container">
+            <header class="ui-page-header">
+                <h1 class="tw:text-slate-900">{{ t('galaxy.title') }}</h1>
+            </header>
 
-            <section class="tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:p-5 tw:shadow-sm">
-                <div class="tw:mb-5">
-                    <h2 class="tw:text-lg tw:font-semibold tw:text-slate-900">{{ t('galaxy.mod_submit_title') }}</h2>
-                    <p class="tw:mt-1 tw:text-sm tw:text-slate-500">{{ t('galaxy.mod_submit_desc') }}</p>
-                </div>
-
-                <div class="tw:flex tw:flex-col tw:gap-4">
-                    <div class="tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4">
-                        <label class="tw:mb-2 tw:block tw:text-sm tw:font-medium tw:text-slate-700">
-                            {{ t('galaxy.mod_type_label') }}
-                        </label>
-                        <a-radio-group v-model:value="modType" size="default" button-style="solid">
+            <section class="ui-panel submission-panel">
+                <div class="submission-form">
+                    <div>
+                        <span class="field-label" id="mod-type">{{ t('galaxy.mod_type_label') }}</span>
+                        <a-radio-group v-model:value="modType" button-style="solid" aria-labelledby="mod-type" class="mod-types">
                             <a-radio-button value="client">{{ t('galaxy.mod_type_client') }}</a-radio-button>
                             <a-radio-button value="server">{{ t('galaxy.mod_type_server') }}</a-radio-button>
                         </a-radio-group>
                     </div>
 
-                    <div class="tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4">
-                        <label class="tw:mb-2 tw:block tw:text-sm tw:font-medium tw:text-slate-700">
-                            {{ t('galaxy.modid_label') }}
-                        </label>
+                    <div>
+                        <div class="field-label">
+                            <label for="mod-ids">{{ t('galaxy.modid_label') }}</label>
+                            <span class="mod-count tw:text-slate-400">{{ t('galaxy.modid_count', { count: modidList.length }) }}</span>
+                        </div>
                         <a-input
+                            id="mod-ids"
                             v-model:value="modidInput"
                             :placeholder="t('galaxy.modid_placeholder')"
-                            size="large"
                             allow-clear
                         />
-                        <p class="tw:mt-2 tw:text-xs tw:text-slate-400">
-                            {{ t('galaxy.modid_count', { count: modidList.length }) }}
-                        </p>
                     </div>
 
-                    <div class="tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4">
-                        <label class="tw:mb-2 tw:block tw:text-sm tw:font-medium tw:text-slate-700">
-                            {{ t('galaxy.upload_file_label') }}
-                        </label>
+                    <div class="upload-field">
+                        <span class="field-label">{{ t('galaxy.upload_file_label') }}</span>
                         <FileSelector
                             :accept="['jar']"
                             :multiple="true"
@@ -51,33 +39,16 @@
                             :hint="t('galaxy.upload_file_support')"
                         />
 
-                        <div v-if="droppedFiles.length > 0" class="tw:mt-4">
-                            <div v-if="uploading" class="tw:mb-4">
-                                <a-progress :percent="uploadProgress" :status="uploadProgress === 100 ? 'success' : 'active'" />
-                            </div>
-                            <a-button
-                                type="primary"
-                                size="large"
-                                :loading="uploading"
-                                block
-                                @click="handleUpload"
-                            >
-                                <template #icon>
-                                    <UploadOutlined />
-                                </template>
-                                {{ uploading ? t('galaxy.uploading') : t('galaxy.start_upload') }}
-                            </a-button>
-                        </div>
+                        <a-progress v-if="droppedFiles.length && uploading" :percent="uploadProgress" :status="uploadProgress === 100 ? 'success' : 'active'" />
                     </div>
 
-                    <div v-if="modidList.length > 0" class="tw:rounded-lg tw:border tw:border-slate-200 tw:bg-slate-50 tw:p-4">
-                        <a-button
-                            type="primary"
-                            size="large"
-                            :loading="submitting"
-                            block
-                            @click="handleSubmit"
-                        >
+                    <div v-if="droppedFiles.length || modidList.length" class="form-actions">
+                        <a-button v-if="droppedFiles.length" type="primary"
+                            :loading="uploading" @click="handleUpload">
+                            <template #icon><UploadOutlined /></template>
+                            {{ uploading ? t('galaxy.uploading') : t('galaxy.start_upload') }}
+                        </a-button>
+                        <a-button v-if="modidList.length" type="primary" :disabled="uploading" :loading="submitting" @click="confirmOpen = true">
                             <template #icon>
                                 <SendOutlined />
                             </template>
@@ -87,13 +58,28 @@
                 </div>
             </section>
         </div>
+        <a-modal
+            :open="confirmOpen"
+            :title="t('galaxy.submit_confirm_title')"
+            :cancel-text="t('common.cancel')"
+            :ok-text="countdown ? t('galaxy.submit_confirm_countdown', { seconds: countdown }) : t('common.confirm')"
+            :ok-button-props="{ disabled: countdown > 0 }"
+            :cancel-button-props="{ disabled: submitting }"
+            :confirm-loading="submitting"
+            :closable="!submitting"
+            centered
+            @cancel="!submitting && (confirmOpen = false)"
+            @ok="handleSubmit"
+        >
+            <p class="confirm-message">{{ t('galaxy.submit_confirm_content') }}</p>
+        </a-modal>
     </div>
 </template>
 
 <script lang="ts" setup>
 import { ref, computed, inject, watch } from 'vue';
 import { UploadOutlined, SendOutlined } from '@antdv-next/icons';
-import { message, Modal } from 'antdv-next';
+import { message } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 import { ExtractModIDs, SubmitModIDs } from '&/dex/backend/services/galaxy';
 import FileSelector from '@/components/FileSelector.vue';
@@ -106,7 +92,18 @@ const modType = ref<'client' | 'server'>('client');
 const modidList = ref<string[]>([]);
 const uploading = ref(false);
 const submitting = ref(false);
+const confirmOpen = ref(false);
+const countdown = ref(0);
 const uploadProgress = ref(0);
+
+watch(confirmOpen, (open, _, onCleanup) => {
+    if (!open) return;
+    countdown.value = 3;
+    const timer = window.setInterval(() => {
+        if (--countdown.value === 0) window.clearInterval(timer);
+    }, 1000);
+    onCleanup(() => window.clearInterval(timer));
+});
 
 // 文件路径列表
 const droppedFiles = ref<string[]>([]);
@@ -181,25 +178,48 @@ const handleUpload = async () => {
     }
 };
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
+    if (!confirmOpen.value || countdown.value > 0 || submitting.value || !modidList.value.length) return;
     const modTypeText = modType.value === 'client' ? t('galaxy.mod_type_client') : t('galaxy.mod_type_server');
-    Modal.confirm({
-        title: t('galaxy.submit_confirm_title'),
-        content: t('galaxy.submit_confirm_content', { count: modidList.value.length, type: modTypeText }),
-        okText: t('common.confirm'),
-        cancelText: t('common.cancel'),
-        onOk: async () => {
-            submitting.value = true;
-            try {
-                await SubmitModIDs(modType.value, modidList.value);
-                message.success(t('galaxy.submit_success', { type: modTypeText }));
-                modidList.value = [];
-            } catch (error) {
-                message.error(t('galaxy.submit_error'));
-            } finally {
-                submitting.value = false;
-            }
-        },
-    });
+    submitting.value = true;
+    try {
+        await SubmitModIDs(modType.value, modidList.value);
+        message.success(t('galaxy.submit_success', { type: modTypeText }));
+        modidList.value = [];
+    } catch (error) {
+        message.error(t('galaxy.submit_error'));
+    } finally {
+        submitting.value = false;
+        confirmOpen.value = false;
+    }
 };
 </script>
+
+<style scoped>
+.confirm-message { margin: 12px 0 20px; line-height: 1.8; }
+.submission-panel { container-type: inline-size; }
+.mod-count { font-size: 13px; font-weight: 400; }
+.submission-form {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 24px;
+}
+.submission-form > div { min-width: 0; }
+.field-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+.mod-types { display: flex; }
+.mod-types :deep(.ant-radio-button-wrapper) { flex: 1 0 auto; padding-inline: 14px; text-align: center; }
+.upload-field, .form-actions { grid-column: 1 / -1; }
+.form-actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+@container (max-width: 640px) {
+    .submission-form { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .mod-types :deep(.ant-radio-button-wrapper) { padding-inline: 6px; }
+}
+</style>

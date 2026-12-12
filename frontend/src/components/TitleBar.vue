@@ -64,9 +64,10 @@ onMounted(() => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 40px;
-    background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
-    border-bottom: 1px solid #e5e7eb;
+    height: 48px;
+    flex-shrink: 0;
+    background: var(--ant-color-bg-container);
+    border-bottom: 1px solid var(--ant-color-border-secondary);
     padding-left: 16px;
     user-select: none;
     -webkit-user-select: none;
@@ -92,6 +93,8 @@ onMounted(() => {
     gap: 12px;
     position: relative;
     z-index: 1;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .app-logo {
@@ -100,6 +103,7 @@ onMounted(() => {
 }
 
 .app-title {
+    flex-shrink: 0;
     font-size: 14px;
     font-weight: 600;
     color: #1f2937;
@@ -108,6 +112,7 @@ onMounted(() => {
 }
 
 .app-version {
+    flex-shrink: 0;
     font-size: 11px;
     color: #9ca3af;
     font-family: "Cascadia Code", Consolas, monospace;
@@ -132,6 +137,8 @@ onMounted(() => {
     height: 100%;
     position: relative;
     z-index: 1;
+    flex-shrink: 0;
+    margin-left: 16px;
 }
 
 .titlebar-btn {
@@ -154,7 +161,8 @@ onMounted(() => {
     color: #374151;
 }
 
-.titlebar-btn:has(.close:hover) {
+.titlebar-btn.close:hover {
     background: #ef4444;
+    color: white;
 }
 </style>

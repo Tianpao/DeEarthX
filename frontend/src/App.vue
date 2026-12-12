@@ -15,16 +15,23 @@ useDownloadEvents();
 const { selectedKeys, menuItems, handleMenuClick, route } = useMenu();
 const { droppedFilePaths, clearDroppedFile, setupDragDropListener, cleanup: cleanupDragDrop } = useDragDrop();
 const settingStore = useSettingStore();
+const compactMenu = ref(window.innerWidth < 900);
+const menuMedia = window.matchMedia('(max-width: 899px)');
+function updateMenu(event: MediaQueryListEvent) {
+    compactMenu.value = event.matches;
+}
 
 provide("droppedFilePaths", droppedFilePaths);
 provide("clearDroppedFile", clearDroppedFile);
 
 onMounted(async () => {
+    menuMedia.addEventListener('change', updateMenu);
     await setupDragDropListener();
     settingStore.initialize();
 });
 
 onUnmounted(() => {
+    menuMedia.removeEventListener('change', updateMenu);
     cleanupDragDrop();
 });
 
@@ -33,15 +40,39 @@ const theme = ref<ThemeConfig>({
     hashed: false,
     token: {
         colorPrimary: '#67eac3',
-        borderRadius: 8,
+        colorPrimaryText: '#237960',
+        colorLink: '#237960',
+        colorBgLayout: '#f6f8f7',
+        colorBgContainer: '#ffffff',
+        colorBorder: '#dce4e0',
+        colorBorderSecondary: '#e5e9e7',
+        colorText: '#25332e',
+        colorTextSecondary: '#75817b',
+        borderRadius: 12,
+        controlHeight: 40,
+        boxShadow: 'none',
+        boxShadowSecondary: 'none',
         fontFamily: '"HarmonyOS Sans", "Microsoft YaHei", sans-serif',
         fontFamilyCode: '"Cascadia Code", Consolas, monospace',
     },
     components: {
+        Button: {
+            primaryColor: '#174f3e',
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+        },
+        Switch: {
+            colorTextLightSolid: '#174f3e',
+            handleShadow: 'none',
+        },
+        Steps: {
+            colorTextLightSolid: '#174f3e',
+        },
         Menu: {
             itemActiveBg: 'var(--ant-color-primary-bg)',
-            itemSelectedBg: 'var(--ant-color-primary-bg)',
-            itemSelectedColor: 'var(--ant-color-primary)',
+            itemHoverBg: 'var(--ant-color-primary-bg)',
+            itemSelectedBg: 'color-mix(in srgb, var(--ant-color-primary) 24%, var(--ant-color-bg-container))',
+            itemSelectedColor: 'var(--ant-color-primary-text)',
         }
     }
 });
@@ -60,8 +91,8 @@ const theme = ref<ThemeConfig>({
                         <!-- 侧边菜单 -->
                         <a-menu
                             id="menu"
-                            class="tw:shadow-lg tw:z-20"
-                            style="width: 180px; flex-shrink: 0;"
+                            class="app-menu"
+                            :inline-collapsed="compactMenu"
                             :selectedKeys="selectedKeys"
                             mode="inline"
                             :items="menuItems"
@@ -69,7 +100,7 @@ const theme = ref<ThemeConfig>({
                         />
 
                         <!-- 内容区域 -->
-                        <div class="tw:flex-1 tw:overflow-hidden tw:relative tw:bg-gradient-to-br tw:from-slate-50 tw:via-blue-50 tw:to-indigo-50">
+                        <div class="app-content tw:flex-1 tw:min-w-0 tw:overflow-hidden tw:relative">
                             <router-view v-slot="{ Component }">
                                 <component :is="Component" :key="route.path" class="tw:w-full tw:h-full tw:absolute tw:top-0 tw:left-0" />
                             </router-view>
@@ -83,6 +114,92 @@ const theme = ref<ThemeConfig>({
 </template>
 
 <style>
+.app-menu, .app-content {
+    --ui-icon-mint: color-mix(in srgb, var(--ant-color-primary) 28%, var(--ant-color-primary-text));
+}
+
+.app-menu .ant-menu-item:is(:hover, .ant-menu-item-selected) .anticon,
+.app-content .ui-mint-icon {
+    color: var(--ui-icon-mint);
+}
+
+.app-content {
+    background: var(--ant-color-bg-layout);
+}
+
+.app-menu.ant-menu {
+    width: 208px;
+    flex-shrink: 0;
+    padding: 12px 8px;
+    border-inline-end: 1px solid var(--ant-color-border-secondary);
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: width .2s ease;
+}
+
+.app-menu.ant-menu .ant-menu-item {
+    width: 100%;
+    margin-inline: 0;
+    margin-block: 4px;
+    height: 44px;
+    line-height: 44px;
+}
+
+.app-menu.ant-menu-inline-collapsed {
+    width: 64px;
+    padding-inline: 4px;
+}
+
+.app-menu.ant-menu-inline-collapsed > .ant-menu-item {
+    padding-inline: calc(50% - 8px);
+}
+
+.ui-page {
+    height: 100%;
+    width: 100%;
+    overflow-y: auto;
+    padding: clamp(20px, 3vw, 40px) clamp(16px, 3.5vw, 48px);
+    color: var(--ant-color-text);
+}
+
+.ui-container {
+    width: 100%;
+    max-width: 1120px;
+    min-width: 0;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.ui-page-header {
+    text-align: center;
+    margin-bottom: -12px;
+}
+
+.ui-page-header h1 {
+    margin: 0;
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 600;
+    letter-spacing: -.5px;
+    line-height: 1.4;
+}
+
+.ui-panel {
+    min-width: 0;
+    padding: clamp(16px, 2.5vw, 32px);
+    border: 1px solid var(--ant-color-border-secondary);
+    border-radius: 12px;
+    background: var(--ant-color-bg-container);
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+    .app-menu.ant-menu { width: 176px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-menu.ant-menu, #menu .ant-menu-item { transition: none; }
+}
 
 /* 禁止选择文本的样式 */
 h1,
@@ -104,23 +221,8 @@ img {
 
 /* 菜单项悬停效果优化 */
 #menu .ant-menu-item {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color .2s ease, color .2s ease;
     border-radius: 8px;
-}
-
-#menu .ant-menu-item:hover {
-    transform: translateX(4px);
-    background: var(--ant-color-primary-bg);
-}
-
-#menu .ant-menu-item-selected {
-    background: var(--ant-color-primary-bg);
-    color: var(--ant-color-primary);
-    box-shadow: none;
-}
-
-#menu .ant-menu-item-selected .anticon {
-    color: var(--ant-color-primary);
 }
 
 /* 滚动条美化 */
@@ -130,17 +232,17 @@ img {
 }
 
 ::-webkit-scrollbar-track {
-    background: #f1f5f9;
+    background: transparent;
     border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #94a3b8 0%, #64748b 100%);
+    background: #cdd8d2;
     border-radius: 4px;
     transition: all 0.3s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+    background: #aabbb2;
 }
 </style>

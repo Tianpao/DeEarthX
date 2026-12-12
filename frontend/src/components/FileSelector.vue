@@ -88,7 +88,7 @@ function handleRemove(index: number) {
             ]"
             :style="{ height: multiple ? 'auto' : '192px', padding: multiple ? '32px' : '0' }">
             <p class="tw:text-slate-400 tw:text-4xl">
-                <InboxOutlined />
+                <InboxOutlined :class="{ 'ui-mint-icon': !disabled }" />
             </p>
             <p class="tw:text-slate-700 tw:mt-2">{{ title }}</p>
             <p class="tw:text-sm tw:text-slate-500 tw:mt-1">{{ hint }}</p>
