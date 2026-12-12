@@ -80,8 +80,12 @@ async function fetchSponsors() {
     }
 }
 
-function open(url:string){
-    Browser.OpenURL(url)
+async function open(url: string) {
+    try {
+        await Browser.OpenURL(url);
+    } catch (error) {
+        console.error('Failed to open URL:', error, url);
+    }
 }
 
 const thanksList = computed(() => {
@@ -124,31 +128,16 @@ const sponsorToneClasses: Record<Sponsor['tone'], string> = {
     violet: 'tw:bg-violet-50 tw:text-violet-700 tw:ring-1 tw:ring-violet-200'
 };
 
-async function contant(sponsor: Sponsor) {
-    try {
-        open(sponsor.url);
-    } catch (error) {
-        console.error("Failed to open sponsor URL:", error);
-        window.open(sponsor.url, '_blank');
-    }
+function contant(sponsor: Sponsor) {
+    void open(sponsor.url);
 }
 
-async function openBilibili(url: string) {
-    try {
-        open(url);
-    } catch (error) {
-        console.error("Failed to open Bilibili URL:", error);
-        open(url);
-    }
+function openBilibili(url: string) {
+    void open(url);
 }
 
-async function openGithub() {
-    try {
-        open(githubUrl);
-    } catch (error) {
-        console.error('Failed to open GitHub URL:', error);
-        open(githubUrl);
-    }
+function openGithub() {
+    void open(githubUrl);
 }
 
 onMounted(() => {

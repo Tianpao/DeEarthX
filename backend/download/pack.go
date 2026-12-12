@@ -4,9 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +14,8 @@ import (
 	"dex/backend/modloader"
 	"dex/backend/platform"
 	"dex/backend/utils"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // ModpackService is the Wails service that orchestrates the full
@@ -340,16 +340,14 @@ func countJars(dir string) int {
 	return count
 }
 
-// revealFolder opens the platform file explorer at the given directory.
+// revealFolder reveals the given directory in the platform's file manager.
 func revealFolder(path string) {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("explorer", path)
-	case "darwin":
-		cmd = exec.Command("open", path)
-	default:
-		cmd = exec.Command("xdg-open", path)
+	app := application.Get()
+	if app == nil {
+		// Running outside the Wails app (e.g. the mrtest CLI): nothing to reveal.
+		return
 	}
-	_ = cmd.Start()
+	if err := app.Env.OpenFileManager(path, false); err != nil {
+		slog.Warn("failed to open file manager", "path", path, "error", err)
+	}
 }

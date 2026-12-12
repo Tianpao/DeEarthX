@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"time"
 
 	"dex/backend/utils"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // TemplateMetadata describes a server template.
@@ -128,24 +128,18 @@ func (s *TemplateService) DeleteTemplate(id string) error {
 	return os.RemoveAll(filepath.Join(s.templatesPath, id))
 }
 
-// OpenTemplateFolder reveals the template's data folder in the platform file explorer.
+// OpenTemplateFolder reveals the template's data folder in the platform file manager.
 func (s *TemplateService) OpenTemplateFolder(id string) error {
 	target := filepath.Join(s.templatesPath, id, "data")
 	if _, err := os.Stat(target); os.IsNotExist(err) {
 		// Fall back to the template root if the data folder is missing.
 		target = filepath.Join(s.templatesPath, id)
 	}
-
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("explorer", target)
-	case "darwin":
-		cmd = exec.Command("open", target)
-	default:
-		cmd = exec.Command("xdg-open", target)
+	app := application.Get()
+	if app == nil {
+		return fmt.Errorf("application not initialised")
 	}
-	return cmd.Start()
+	return app.Env.OpenFileManager(target, false)
 }
 
 // readMetadata reads and parses a template's metadata.json. Returns ok=false if missing/invalid.

@@ -3,6 +3,19 @@ import { storeToRefs } from 'pinia';
 import { message } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
 import { Events } from '@wailsio/runtime';
+import {
+    ModcheckProgress,
+    PackComplete,
+    PackDownloadProgress,
+    PackError,
+    PackFilterComplete,
+    PackFilterError,
+    PackFilterProgress,
+    PackFilterStart,
+    PackProgress,
+    PackStart,
+    PackStep,
+} from '&/events';
 import { useProgressStore } from '@/stores/progress';
 import { useErrorHandler } from '@/composables/useErrorHandler';
 import * as ModpackService from '&/dex/backend/services/modpackservice';
@@ -64,21 +77,20 @@ export function useTaskEvents() {
     const cleanups: (() => void)[] = [];
     onMounted(() => {
         void store.checkJava();
-        cleanups.push(Events.On('modcheck_progress', (event: any) => {
+        cleanups.push(Events.On(ModcheckProgress, (event) => {
             if (deearth.checking) deearth.updateProgress(event.data);
         }));
-        cleanups.push(Events.On('pack_filter_error', (event: any) => {
+        cleanups.push(Events.On(PackFilterError, (event) => {
             store.handleFilterModsError(event.data);
             message.warning(event.data.error);
         }));
-        // --- Modpack processing events (replace Socket.IO listeners) ---
 
-        cleanups.push(Events.On('pack_start', (event: any) => {
+        cleanups.push(Events.On(PackStart, (event) => {
             const data = event.data;
             store.handleServerInstallStart(data);
         }));
 
-        cleanups.push(Events.On('pack_step', (event: any) => {
+        cleanups.push(Events.On(PackStep, (event) => {
             const data = event.data;
             store.handleServerInstallStep(data);
             // Map the orchestrator's step index to the UI's step indicator
@@ -88,27 +100,27 @@ export function useTaskEvents() {
             }
         }));
 
-        cleanups.push(Events.On('pack_progress', (event: any) => {
+        cleanups.push(Events.On(PackProgress, (event) => {
             const data = event.data;
             if (data.step === '解压 overrides') {
                 store.updateUnzipProgress({ current: data.progress, total: 100 });
             }
         }));
 
-        cleanups.push(Events.On('pack_download_progress', (event: any) => {
+        cleanups.push(Events.On(PackDownloadProgress, (event) => {
             const data = event.data;
             store.updateDownloadProgress({ index: data.completed, total: data.total });
         }));
 
-        cleanups.push(Events.On('pack_filter_start', (event: any) => {
+        cleanups.push(Events.On(PackFilterStart, (event) => {
             store.handleFilterModsStart(event.data);
         }));
 
-        cleanups.push(Events.On('pack_filter_progress', (event: any) => {
+        cleanups.push(Events.On(PackFilterProgress, (event) => {
             store.handleFilterModsProgress(event.data);
         }));
 
-        cleanups.push(Events.On('pack_filter_complete', (event: any) => {
+        cleanups.push(Events.On(PackFilterComplete, (event) => {
             const data = event.data;
             store.handleFilterModsComplete(data);
             const timeSpent = Math.round((data.duration || 0) / 1000);
@@ -118,7 +130,7 @@ export function useTaskEvents() {
             }) + ` ${t('home.server_install_duration')}: ${timeSpent}s`);
         }));
 
-        cleanups.push(Events.On('pack_complete', (event: any) => {
+        cleanups.push(Events.On(PackComplete, (event) => {
             const data = event.data;
             store.handleServerInstallComplete(data);
 
@@ -133,26 +145,10 @@ export function useTaskEvents() {
 
         }));
 
-        cleanups.push(Events.On('pack_error', (event: any) => {
-            handleError(event.data?.error || 'Unknown error');
+        cleanups.push(Events.On(PackError, (event) => {
+            handleError(event.data.error || 'Unknown error');
             store.handleServerInstallError(event.data);
             store.completeTask();
-        }));
-
-        cleanups.push(Events.On('filter_mods_start', (event: any) => {
-            store.handleFilterModsStart(event.data);
-        }));
-
-        cleanups.push(Events.On('filter_mods_progress', (event: any) => {
-            store.handleFilterModsProgress(event.data);
-        }));
-
-        cleanups.push(Events.On('filter_mods_complete', (event: any) => {
-            store.handleFilterModsComplete(event.data);
-        }));
-
-        cleanups.push(Events.On('filter_mods_error', (event: any) => {
-            store.handleFilterModsError(event.data);
         }));
     });
 

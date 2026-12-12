@@ -4,7 +4,6 @@ import (
 	"embed"
 	"log/slog"
 	"os"
-	"time"
 
 	dl "dex/backend/download"
 	e "dex/backend/events"
@@ -22,16 +21,8 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-func init() {
-	// Register a custom event whose associated data type is string.
-	// This is not required, but the binding generator will pick up registered events
-	// and provide a strongly typed JS/TS API for them.
-	application.RegisterEvent[string]("time")
-}
-
 // main function serves as the application's entry point. It initializes the application, creates a window,
-// and starts a goroutine that emits a time-based event every second. It subsequently runs the application and
-// logs any error that might occur.
+// and starts the application.
 func main() {
 
 	// Create a new Wails application by providing the necessary options.
@@ -94,16 +85,6 @@ func main() {
 	if err := u.GlobalConfig.LoadConfigFromDisk(u.GetAppDir()); err != nil {
 		slog.Warn("failed to load config from disk", "error", err)
 	}
-
-	// Create a goroutine that emits an event containing the current time every second.
-	// The frontend can listen to this event and update the UI accordingly.
-	go func() {
-		for {
-			now := time.Now().Format(time.RFC1123)
-			app.Event.Emit("time", now)
-			time.Sleep(time.Second)
-		}
-	}()
 
 	// Run the application. This blocks until the application has been exited.
 	err := app.Run()

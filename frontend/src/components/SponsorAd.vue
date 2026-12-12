@@ -114,10 +114,9 @@ async function openSponsorUrl(e: MouseEvent) {
     e.preventDefault();
     if (!currentSponsor.value) return;
     try {
-        Browser.OpenURL(currentSponsor.value.url)
+        await Browser.OpenURL(currentSponsor.value.url);
     } catch (error) {
-        console.error("Failed to open sponsor URL:", error);
-        Browser.OpenURL(currentSponsor.value.url);
+        console.error('Failed to open sponsor URL:', error);
     }
 }
 

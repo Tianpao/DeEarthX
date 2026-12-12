@@ -88,8 +88,3 @@ export const ServerInstallStart = "server_install_start";
  */
 export const ServerInstallStep = "server_install_step";
 
-/**
- * Name of the custom event "time".
- */
-export const Time = "time";
-

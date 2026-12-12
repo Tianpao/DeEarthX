@@ -31,7 +31,6 @@ declare module "@wailsio/runtime" {
             "server_install_progress": download$0.ServerInstallProgressEvent;
             "server_install_start": download$0.ServerInstallStartEvent;
             "server_install_step": download$0.ServerInstallStepEvent;
-            "time": string;
         }
     }
 }

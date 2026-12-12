@@ -4,6 +4,13 @@ import { storeToRefs } from 'pinia';
 import { useDownloadStore } from '@/stores/download';
 import { Events } from '@wailsio/runtime';
 import * as DownloadService from '&/dex/backend/services/downloadservice';
+import {
+  ServerInstallComplete,
+  ServerInstallError,
+  ServerInstallProgress,
+  ServerInstallStart,
+  ServerInstallStep,
+} from '&/events';
 
 export function useDownload() {
   const { t } = useI18n();
@@ -70,24 +77,24 @@ export function useDownloadEvents() {
   onMounted(() => {
     store.checkAndRestoreState();
 
-    // Set up Wails event listeners (replaces Socket.IO listeners)
-    cleanups.push(Events.On('server_install_start', (event: any) => {
+    // Set up Wails event listeners
+    cleanups.push(Events.On(ServerInstallStart, (event) => {
       store.handleServerInstallStart(event.data);
     }));
 
-    cleanups.push(Events.On('server_install_step', (event: any) => {
+    cleanups.push(Events.On(ServerInstallStep, (event) => {
       store.handleServerInstallStep(event.data);
     }));
 
-    cleanups.push(Events.On('server_install_progress', (event: any) => {
+    cleanups.push(Events.On(ServerInstallProgress, (event) => {
       store.handleServerInstallProgress(event.data);
     }));
 
-    cleanups.push(Events.On('server_install_complete', (event: any) => {
+    cleanups.push(Events.On(ServerInstallComplete, (event) => {
       store.handleServerInstallComplete(event.data);
     }));
 
-    cleanups.push(Events.On('server_install_error', (event: any) => {
+    cleanups.push(Events.On(ServerInstallError, (event) => {
       store.handleServerInstallError(event.data?.error || t('download.install_error'));
     }));
   });

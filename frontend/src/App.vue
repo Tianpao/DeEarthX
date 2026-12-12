@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { ref, provide, onMounted, onUnmounted } from 'vue';
-import { gsap } from 'gsap';
 import { useMenu } from '@/composables/useMenu';
 import { useDragDrop } from '@/composables/useDragDrop';
 import { useSettingStore } from '@/stores';
@@ -11,40 +10,6 @@ import ProductionOrb from '@/components/ProductionOrb.vue';
 
 useTaskEvents();
 useDownloadEvents();
-
-/**
- * 页面进入动画 —— 渐显放大：新页面从小尺寸淡入并放大到正常
- */
-const pageEnter = (el: Element, done: () => void) => {
-    gsap.fromTo(
-        el,
-        { scale: 0.9, opacity: 0 },
-        {
-            scale: 1,
-            opacity: 1,
-            duration: 0.4,
-            ease: 'power2.out',
-            onComplete: done,
-        }
-    );
-};
-
-/**
- * 页面离开动画 —— 缩小消失：旧页面缩小并淡出
- */
-const pageLeave = (el: Element, done: () => void) => {
-    gsap.fromTo(
-        el,
-        { scale: 1, opacity: 1 },
-        {
-            scale: 0.85,
-            opacity: 0,
-            duration: 0.25,
-            ease: 'power2.in',
-            onComplete: done,
-        }
-    );
-};
 
 const { selectedKeys, menuItems, handleMenuClick, route } = useMenu();
 const { droppedFilePaths, clearDroppedFile, setupDragDropListener, cleanup: cleanupDragDrop } = useDragDrop();
@@ -98,18 +63,10 @@ const theme = ref({
                     @click="handleMenuClick"
                 />
 
-                <!-- 内容区域 - 带缩放过渡动画 -->
+                <!-- 内容区域 -->
                 <div class="tw:flex-1 tw:overflow-hidden tw:relative tw:bg-gradient-to-br tw:from-slate-50 tw:via-blue-50 tw:to-indigo-50">
                     <router-view v-slot="{ Component }">
-                        <transition
-                            :css="false"
-                            mode="out-in"
-                            appear
-                            @enter="pageEnter"
-                            @leave="pageLeave"
-                        >
-                            <component :is="Component" :key="route.path" class="tw:w-full tw:h-full tw:absolute tw:top-0 tw:left-0" />
-                        </transition>
+                        <component :is="Component" :key="route.path" class="tw:w-full tw:h-full tw:absolute tw:top-0 tw:left-0" />
                     </router-view>
                 </div>
             </div>
