@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowLeftOutlined } from '@antdv-next/icons';
+import { ArrowLeftOutlined, CloseOutlined } from '@antdv-next/icons';
 import { useProductionProgress } from '@/composables/useProductionProgress';
 
 const router = useRouter();
 const { store, done, failed, step, title, percent, detail } = useProductionProgress();
+function cancelFailedTask() {
+    if (!failed.value) return;
+    store.resetState();
+    router.push('/');
+}
 const steps = [{ title: '准备' }, { title: '筛选' }, { title: '安装' }, { title: '完成' }];
 const status = computed(() => failed.value ? 'exception' : done.value ? 'success' : 'normal');
 const taskName = computed(() => store.serverInstallInfo.modpackName
@@ -26,9 +31,16 @@ const meters = computed(() => [
         <div class="tw:mx-auto tw:max-w-3xl">
             <section class="tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-[var(--ant-color-border-secondary)] tw:bg-[var(--ant-color-bg-container)]">
             <header class="tw:flex tw:items-center tw:justify-between tw:gap-4 tw:px-6 tw:pt-5 tw:sm:px-8">
-                <a-button type="text" class="tw:!-ml-2" aria-label="返回主页" @click="router.push('/')">
-                    <template #icon><ArrowLeftOutlined /></template>
-                </a-button>
+                <div class="tw:!-ml-2 tw:flex tw:items-center tw:gap-1">
+                    <a-button type="text" aria-label="返回主页" @click="router.push('/')">
+                        <template #icon><ArrowLeftOutlined /></template>
+                    </a-button>
+                    <a-tooltip v-if="failed" title="取消制作">
+                        <a-button type="text" aria-label="取消制作" @click="cancelFailedTask">
+                            <template #icon><CloseOutlined /></template>
+                        </a-button>
+                    </a-tooltip>
+                </div>
                 <a-tag v-if="store.showSteps" :color="failed ? 'error' : done ? 'success' : undefined" :bordered="false" class="tw:!m-0"
                     :class="!done && !failed ? 'tw:!bg-[var(--ant-color-primary-bg)] tw:!text-[var(--ant-color-primary)]' : ''">
                     {{ failed ? '已停止' : done ? '已完成' : '制作中' }}
@@ -36,7 +48,7 @@ const meters = computed(() => [
             </header>
 
             <template v-if="store.showSteps">
-                <div class="tw:p-6 tw:sm:p-8">
+                <div class="tw:px-6 tw:pt-3 tw:pb-6 tw:sm:px-8 tw:sm:pb-8">
                     <div class="tw:flex tw:flex-col tw:gap-6 tw:lg:flex-row tw:lg:items-center tw:lg:justify-between">
                         <div class="tw:min-w-0 tw:flex-1">
                             <h2 class="tw:m-0 tw:truncate tw:text-base tw:font-semibold" :title="taskName">{{ taskName }}</h2>
