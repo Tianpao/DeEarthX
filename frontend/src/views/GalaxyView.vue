@@ -82,7 +82,7 @@ import { UploadOutlined, SendOutlined } from '@antdv-next/icons';
 import { message } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 import { notifyError } from '@/composables/useErrorHandler';
-import { ExtractModIDs, SubmitModIDs } from '&/dex/backend/services/galaxy';
+import { ExtractModIDs, SubmitModIDs } from '&/dex/backend/wails/galaxy';
 import FileSelector from '@/components/FileSelector.vue';
 
 const { t } = useI18n();

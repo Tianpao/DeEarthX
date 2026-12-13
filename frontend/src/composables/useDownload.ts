@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useDownloadStore } from '@/stores/download';
 import { errorText } from '@/composables/useErrorHandler';
 import { Events } from '@wailsio/runtime';
-import * as DownloadService from '&/dex/backend/services/downloadservice';
+import * as DownloadService from '&/dex/backend/wails/downloadservice';
 import {
   ServerInstallComplete,
   ServerInstallError,

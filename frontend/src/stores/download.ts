@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { MinecraftVersion, LoaderVersion, ProgressStatus, ServerInstallInfo } from '@/types/progress';
-import * as DownloadService from '&/dex/backend/services/downloadservice';
+import * as DownloadService from '&/dex/backend/wails/downloadservice';
 import { errorText } from '@/composables/useErrorHandler';
 
 function compareVersion(a: string, b: string): number {

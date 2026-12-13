@@ -1,146 +1,178 @@
 package modloader
 
 import (
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
+	"dex/backend/modloader/platform"
+	"dex/backend/template"
 	"dex/backend/utils"
 )
 
-type XModloader interface {
-	Setup() error
-	Installer() error
-	SetProgress(func(total, completed int, name string))
-}
-
-// NewModloader returns the appropriate XModloader implementation for the given loader type.
-func NewModloader(ml string, mcv, mlv, path string) XModloader {
-	switch ml {
+// NewModloader selects an implementation without changing global configuration.
+func NewModloader(loader, minecraft, version, path string, options ...Options) XModloader {
+	var opts Options
+	if len(options) > 0 {
+		opts = options[0]
+	}
+	switch loader {
 	case "forge":
-		return NewForge(mcv, mlv, path)
+		return platform.NewForge(minecraft, version, path, opts.BMCLAPI)
 	case "neoforge":
-		return NewNeoForge(mcv, mlv, path)
+		return platform.NewNeoForge(minecraft, version, path, opts.BMCLAPI)
 	case "fabric", "fabric-loader":
-		return NewFabric(mcv, mlv, path)
+		return platform.NewFabric(minecraft, version, path, opts.BMCLAPI)
 	default:
-		return NewMinecraft(ml, mcv, mlv, path)
+		return platform.NewMinecraft(loader, minecraft, version, path, opts.BMCLAPI)
 	}
 }
 
-// MLSetup performs the full server-side setup: Minecraft server + mod loader + optional template.
-// This is the main orchestration function for server mode installation.
-func MLSetup(ml, mcv, mlv, path string, template ...string) error {
-	tmpl := ""
-	if len(template) > 0 {
-		tmpl = template[0]
+// Install is the common entry for pack installation and standalone installation.
+// Mode-specific checks, script names and cleanup policies are intentionally kept.
+func Install(request InstallRequest, options Options) error {
+	started := time.Now()
+	emit := func(name string, data any) {
+		if options.Progress != nil {
+			options.Progress(name, data)
+		}
 	}
-
-	if tmpl != "" && tmpl != "0" {
-		if err := applyTemplate(tmpl, path); err != nil {
+	step := func(label string, index int) {
+		emit("server_install_step", ServerInstallStepEvent{Step: label, StepIndex: index, TotalSteps: 2})
+	}
+	progress := options.DownloadProgress
+	if request.Mode == ModeStandalone {
+		emit("server_install_start", ServerInstallStartEvent{ModpackName: "Server Install", MinecraftVersion: request.Minecraft, LoaderType: request.Loader, LoaderVersion: request.LoaderVersion})
+		progress = func(total, completed int, name string) {
+			percent := 100
+			if total > 0 {
+				percent = completed * 100 / total
+			}
+			if name != "" {
+				name = filepath.Base(name)
+			}
+			emit("server_install_progress", ServerInstallProgressEvent{Step: name, Progress: percent})
+		}
+	}
+	if platform.ServerProjectURL(request.Loader) != "" && request.Mode == ModeStandalone {
+		versions := options.Versions
+		if versions == nil {
+			versions = platform.NewVersions(options.BMCLAPI)
+		}
+		if err := versions.DownloadServerJar(request.Loader, request.Minecraft, request.LoaderVersion, request.Path, progress); err != nil {
 			return err
 		}
+	} else if request.Mode == ModeFull && request.TemplateID != "" && request.TemplateID != "0" {
+		return template.Apply(request.TemplateID, request.Path)
 	} else {
 		if _, err := utils.JavaCommand(); err != nil {
 			return err
 		}
-		// Step 1: Install Minecraft server
-		slog.Info("Step 1: Installing Minecraft Server")
-		minecraft := NewMinecraft(ml, mcv, mlv, path)
-		if err := minecraft.Setup(); err != nil {
-			return fmt.Errorf("minecraft server setup failed: %w", err)
-		}
-
-		// Step 2: Install mod loader
-		slog.Info("Step 2: Installing Mod Loader")
-		loader := NewModloader(ml, mcv, mlv, path)
-		if err := loader.Setup(); err != nil {
-			return fmt.Errorf("mod loader setup failed: %w", err)
+		loader := NewModloader(request.Loader, request.Minecraft, request.LoaderVersion, request.Path, options)
+		loader.SetProgress(progress)
+		if request.Mode == ModeManual || (request.Mode == ModeStandalone && !request.AutoInstall) {
+			step("下载安装器", 1)
+			if err := loader.Installer(); err != nil {
+				if request.Mode == ModeManual {
+					return fmt.Errorf("installer download failed: %w", err)
+				}
+				return err
+			}
+			step("生成安装脚本", 2)
+			if err := writeInstallScripts(loader, request); err != nil {
+				return err
+			}
+		} else {
+			step("安装 Minecraft 服务端", 1)
+			minecraft := platform.NewMinecraft(request.Loader, request.Minecraft, request.LoaderVersion, request.Path, options.BMCLAPI)
+			minecraft.SetProgress(progress)
+			if err := minecraft.Setup(); err != nil {
+				if request.Mode == ModeFull {
+					return fmt.Errorf("minecraft server setup failed: %w", err)
+				}
+				return err
+			}
+			step("安装 "+LoaderDisplayName(request.Loader)+" 加载器", 2)
+			if err := loader.Setup(); err != nil {
+				if request.Mode == ModeFull {
+					return fmt.Errorf("mod loader setup failed: %w", err)
+				}
+				return err
+			}
+			if request.Mode == ModeFull {
+				cleanupInstallFiles(request.Path)
+			}
 		}
 	}
-
-	// Custom template contents are user-owned; do not remove their jars or logs.
-	if tmpl == "" || tmpl == "0" {
-		cleanupInstallFiles(path)
+	if request.Mode == ModeStandalone {
+		emit("server_install_complete", ServerInstallCompleteEvent{InstallPath: request.Path, Duration: time.Since(started).Milliseconds()})
 	}
-
 	return nil
 }
 
-// DInstall performs a lightweight install: only downloads the installer jar
-// and writes batch/shell scripts for manual execution.
-func DInstall(ml, mcv, mlv, path string) error {
-	javaCmd, err := utils.JavaCommand()
-	if err != nil {
-		return err
+func MLSetup(loader, minecraft, version, path string, templates ...string) error {
+	id := ""
+	if len(templates) > 0 {
+		id = templates[0]
 	}
-	loader := NewModloader(ml, mcv, mlv, path)
-	if err := loader.Installer(); err != nil {
-		return fmt.Errorf("installer download failed: %w", err)
-	}
-	if nf, ok := loader.(*NeoForge); ok {
-		if err := nf.WriteChinaScripts(); err != nil {
-			return fmt.Errorf("neoforge accelerated scripts failed: %w", err)
-		}
-	}
+	return Install(InstallRequest{Loader: loader, Minecraft: minecraft, LoaderVersion: version, Path: path, TemplateID: id, Mode: ModeFull}, Options{})
+}
 
-	var cmd string
-	switch ml {
-	case "forge", "neoforge":
-		cmd = fmt.Sprintf("%s -jar forge-%s-%s-installer.jar --installServer", javaCmd, mcv, mlv)
+func DInstall(loader, minecraft, version, path string) error {
+	return Install(InstallRequest{Loader: loader, Minecraft: minecraft, LoaderVersion: version, Path: path, Mode: ModeManual}, Options{})
+}
+
+func StartInstall(loader, minecraft, version string, auto bool, options Options) (string, error) {
+	if loader == "" || minecraft == "" || version == "" {
+		return "", fmt.Errorf("missing required parameters: loader, mcVersion, loaderVersion")
+	}
+	if platform.ServerProjectURL(loader) != "" && !platform.ValidServerVersion(minecraft, version) {
+		return "", fmt.Errorf("invalid Minecraft version or build number")
+	}
+	timestamp := fmt.Sprintf("%d", time.Now().UnixMilli())[6:10]
+	path := filepath.Join(utils.GetAppDir(), "instance", fmt.Sprintf("%s-%s-%s-%s", minecraft, LoaderDisplayName(loader), version, timestamp))
+	if err := os.MkdirAll(path, 0755); err != nil {
+		return "", fmt.Errorf("failed to create install directory: %w", err)
+	}
+	go func() {
+		if err := Install(InstallRequest{Loader: loader, Minecraft: minecraft, LoaderVersion: version, Path: path, Mode: ModeStandalone, AutoInstall: auto}, options); err != nil && options.Progress != nil {
+			options.Progress("server_install_error", ServerInstallErrorEvent{Error: err.Error()})
+		}
+	}()
+	return path, nil
+}
+
+func LoaderDisplayName(loader string) string {
+	switch loader {
+	case "forge":
+		return "Forge"
+	case "neoforge":
+		return "NeoForge"
 	case "fabric", "fabric-loader":
-		// Write run scripts for Fabric
-		runBat := fmt.Sprintf("@echo off\n%s -jar fabric-server-launch.jar\n", javaCmd)
-		runSh := fmt.Sprintf("#!/bin/bash\n%s -jar fabric-server-launch.jar\n", javaCmd)
-		os.WriteFile(filepath.Join(path, "run.bat"), []byte(runBat), 0o644)
-		os.WriteFile(filepath.Join(path, "run.sh"), []byte(runSh), 0o644)
-
-		cmd = fmt.Sprintf("%s -jar fabric-installer.jar server -dir . -mcversion %s -loader %s -downloadMinecraft", javaCmd, mcv, mlv)
+		return "Fabric"
+	case "paper":
+		return "Paper"
+	case "folia":
+		return "Folia"
+	case "purpur":
+		return "Purpur"
+	default:
+		return loader
 	}
-
-	if cmd != "" {
-		installBat := fmt.Sprintf("@echo off\n%s\necho Install Successfully,Enter Some Key to Exit!\npause\n", cmd)
-		installSh := fmt.Sprintf("#!/bin/bash\n%s\n", cmd)
-		os.WriteFile(filepath.Join(path, "install.bat"), []byte(installBat), 0o644)
-		os.WriteFile(filepath.Join(path, "install.sh"), []byte(installSh), 0o644)
-	}
-
-	return nil
 }
 
-// cleanupInstallFiles removes installer jars, log files, and residual temp download files after installation.
 func cleanupInstallFiles(path string) {
-	patterns := []string{
-		"forge-*-installer.jar",
-		"fabric-installer.jar",
-		"*.log",
-		"installer.log",
-		"*.downloading", // residual temp files from interrupted downloads
-	}
-
-	for _, pattern := range patterns {
+	for _, pattern := range []string{"forge-*-installer.jar", "fabric-installer.jar", "*.log", "installer.log", "*.downloading"} {
 		matches, _ := filepath.Glob(filepath.Join(path, pattern))
 		for _, match := range matches {
 			os.Remove(match)
 		}
 	}
-
-	// Also clean up .downloading files in the libraries/ subdirectory
-	libPatterns := filepath.Join(path, "libraries", "**", "*.downloading")
-	libMatches, _ := filepath.Glob(libPatterns)
-	for _, match := range libMatches {
+	matches, _ := filepath.Glob(filepath.Join(path, "libraries", "**", "*.downloading"))
+	for _, match := range matches {
 		os.Remove(match)
 	}
-}
-
-// GetAppDir returns the application data directory.
-func GetAppDir() string {
-	return utils.GetAppDir()
-}
-
-// parseJSON is a helper to parse JSON bytes into a target struct.
-func parseJSON(data []byte, v any) error {
-	return json.Unmarshal(data, v)
+	slog.Debug("installation cleanup complete", "path", path)
 }

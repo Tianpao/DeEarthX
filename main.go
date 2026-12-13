@@ -5,10 +5,8 @@ import (
 	"log/slog"
 	"os"
 
-	dl "dex/backend/download"
-	e "dex/backend/events"
-	"dex/backend/services"
 	u "dex/backend/utils"
+	"dex/backend/wails"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -34,13 +32,13 @@ func main() {
 		Name:        "DeEarthX",
 		Description: "DeEarthX",
 		Services: []application.Service{
-			application.NewService(services.NewSponsorService()),
-			application.NewService(services.NewGalaxy()),
-			application.NewService(services.NewModCheckService()),
-			application.NewService(services.NewConfigService()),
-			application.NewService(services.NewDownloadService()),
-			application.NewService(services.NewModpackService()),
-			application.NewService(services.NewTemplateService()),
+			application.NewService(wails.NewSponsorService()),
+			application.NewService(wails.NewGalaxy()),
+			application.NewService(wails.NewModCheckService()),
+			application.NewService(wails.NewConfigService()),
+			application.NewService(wails.NewDownloadService()),
+			application.NewService(wails.NewModpackService()),
+			application.NewService(wails.NewTemplateService()),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -72,17 +70,14 @@ func main() {
 	})
 
 	// Listen for file drop events and forward to frontend
-	e.RegisterFileDropHandler(app, win)
-	e.SetApp(app)
-
-	// Inject the app instance into the download service for event emission
-	dl.SetApp(app)
+	wails.RegisterFileDropHandler(app, win)
+	wails.SetApp(app)
 
 	// Initialize slog dual-output logger (console + file)
 	u.InitLogger()
 
 	// Load config from disk (persists to <appDir>/config.json)
-	if err := u.GlobalConfig.LoadConfigFromDisk(u.GetAppDir()); err != nil {
+	if err := wails.LoadConfigFromDisk(u.GetAppDir()); err != nil {
 		slog.Warn("failed to load config from disk", "error", err)
 	}
 

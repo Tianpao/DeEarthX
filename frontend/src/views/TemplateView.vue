@@ -8,7 +8,7 @@ import { useProgressStore } from '@/stores/progress';
 import { storeToRefs } from 'pinia';
 import { notifyError } from '@/composables/useErrorHandler';
 import { useI18n } from 'vue-i18n';
-import { CreateTemplate, UpdateTemplate, DeleteTemplate, OpenTemplateFolder } from '&/dex/backend/services/templateservice';
+import { CreateTemplate, UpdateTemplate, DeleteTemplate, OpenTemplateFolder } from '&/dex/backend/wails/templateservice';
 
 const { t } = useI18n();
 

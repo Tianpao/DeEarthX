@@ -18,7 +18,7 @@ import {
 } from '&/events';
 import { useProgressStore } from '@/stores/progress';
 import { notifyError, packError } from '@/composables/useErrorHandler';
-import * as ModpackService from '&/dex/backend/services/modpackservice';
+import * as ModpackService from '&/dex/backend/wails/modpackservice';
 import { useDeearthStore } from '@/stores/deearth';
 
 export function useTaskProcessor() {

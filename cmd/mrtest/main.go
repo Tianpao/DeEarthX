@@ -2,11 +2,10 @@
 // DeEarthX modpack -> server pipeline from the command line. It is NOT part of
 // the shipped application and is deleted after testing.
 //
-// It faithfully replicates download.ModpackService.runPipeline (server mode,
+// It faithfully replicates modpack.ModpackService.runPipeline (server mode,
 // templateID="0") but calls each phase synchronously with timing so we can see
 // exactly where it gets stuck or whether it succeeds. Wails events are not
-// emitted (globalApp is nil in a headless run, and real events are dropped
-// anyway), so progress is printed to stdout.
+// emitted; progress is printed to stdout through business callbacks.
 package main
 
 import (
@@ -17,11 +16,11 @@ import (
 	"sync"
 	"time"
 
-	"dex/backend/dearth"
-	"dex/backend/dearth/types"
-	"dex/backend/download"
+	"dex/backend/checker"
 	"dex/backend/modloader"
-	"dex/backend/platform"
+	"dex/backend/modpack"
+	"dex/backend/modpack/platform"
+	"dex/backend/template"
 	"dex/backend/utils"
 )
 
@@ -48,16 +47,10 @@ func main() {
 	mrpackPath := os.Args[1]
 	appDir := os.Args[2]
 
-	utils.NewConfigService() // initializes utils.GlobalConfig
 	utils.SetAppDir(appDir)
-	_ = utils.GlobalConfig.LoadConfigFromDisk(appDir)
-	// Match shipped defaults (app's config.json / defaultConfig):
-	utils.GlobalConfig.UpdateConfig("mirror.bmclapi", true)
-	utils.GlobalConfig.UpdateConfig("mirror.mcimirror", "partial")
-	utils.GlobalConfig.UpdateConfig("oaf", false) // never open a GUI folder
-	if len(os.Args) >= 4 {
-		utils.GlobalConfig.UpdateConfig("javaPath", os.Args[3])
-	}
+	// Headless options are explicit and do not initialize or mutate Wails config.
+	mirrorMode := "partial"
+	installOptions := modloader.Options{BMCLAPI: true}
 
 	overallStart := time.Now()
 	stage := func(name string, start time.Time, err error) {
@@ -88,12 +81,12 @@ func main() {
 	// --- Phase 1: Parse the modpack ---
 	t := time.Now()
 	fmt.Println("\n=== PHASE 1 解析整合包 ===")
-	processed, err := download.ExtractMrpackFromZip(buffer, mrpackPath)
+	processed, err := modpack.ExtractMrpackFromZip(buffer, mrpackPath)
 	if err != nil {
 		stage("1.1 ExtractMrpackFromZip", t, err)
 		fail("解析整合包失败", err, overallStart)
 	}
-	zipInfo, err := download.ProcessZipEntries(processed)
+	zipInfo, err := modpack.ProcessZipEntries(processed)
 	if err != nil {
 		stage("1.2 ProcessZipEntries", t, err)
 		fail("未找到整合包清单", err, overallStart)
@@ -103,15 +96,16 @@ func main() {
 	if platName == "" {
 		fail("无法识别整合包平台", fmt.Errorf("unknown manifest: %s", zipInfo.ManifestType), overallStart)
 	}
-	plat := platform.NewPlatform(platName)
+	plat := platform.NewPlatform(platName, mirrorMode)
 	if plat == nil {
 		fail("不支持的平台", fmt.Errorf("unsupported platform: %s", platName), overallStart)
 	}
-	info, err := plat.GetInfo(zipInfo.ManifestData)
+	parsed, err := platform.ParsePack(plat, zipInfo.ManifestData)
 	if err != nil {
 		stage("1.3 GetInfo", t, err)
 		fail("解析清单信息失败", err, overallStart)
 	}
+	info := parsed.Info
 	stage("PHASE 1 parse", t, nil)
 	fmt.Printf("  Minecraft=%s Loader=%s LoaderVersion=%s\n", info.Minecraft, info.Loader, info.LoaderVersion)
 
@@ -124,11 +118,11 @@ func main() {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		extractErr = download.UnzipOverrides(processed, instanceName, appDir, nil)
+		extractErr = modpack.UnzipOverrides(processed, instanceName, appDir, nil)
 	}()
 	go func() {
 		defer wg.Done()
-		downloadErr = plat.DownloadFile(zipInfo.ManifestData, installPath, func(total, completed int, name string) {
+		downloadErr = parsed.Download(installPath, func(total, completed int, name string) {
 			dlTotal, dlDone = total, completed
 		})
 	}()
@@ -148,8 +142,8 @@ func main() {
 		fmt.Println("\n=== PHASE 4 过滤客户端 mod ===")
 		modsPath := filepath.Join(installPath, "mods")
 		movePath := filepath.Join(modsPath, ".clientmod")
-		cfg := types.FilterConfig{Hashes: true, Dexpub: true, Mixins: false, Modrinth: true, Mcmod: true, CurseForge: true}
-		mfs := dearth.NewModFilterService(modsPath, movePath, cfg)
+		cfg := checker.FilterConfig{Hashes: true, Dexpub: true, Mixins: false, Modrinth: true, Mcmod: true, CurseForge: true}
+		mfs := checker.NewModFilterService(modsPath, movePath, cfg, mirrorMode)
 		modsBefore := countJars(modsPath)
 		err := mfs.Filter()
 		// filtering failures are non-fatal in the real pipeline
@@ -170,10 +164,10 @@ func main() {
 	}
 	fmt.Printf("  MLSetup(loader=%s mcv=%s mlv=%s template=0)\n", info.Loader, info.Minecraft, info.LoaderVersion)
 	// server-mode template validation, exactly like ModpackService.start
-	if _, err := modloader.TemplateDataPath("0"); err != nil {
+	if _, err := template.TemplateDataPath("0"); err != nil {
 		fail("安装加载器失败", err, overallStart)
 	}
-	err = modloader.MLSetup(info.Loader, info.Minecraft, info.LoaderVersion, installPath, "0")
+	err = modloader.Install(modloader.InstallRequest{Loader: info.Loader, Minecraft: info.Minecraft, LoaderVersion: info.LoaderVersion, Path: installPath, Mode: modloader.ModeFull}, installOptions)
 	if err != nil {
 		stage("PHASE 5 installLoader", t, err)
 		fail("安装加载器失败", err, overallStart)

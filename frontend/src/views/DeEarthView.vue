@@ -3,7 +3,7 @@ import { onMounted } from 'vue';
 import { message } from 'antdv-next';
 import { FileSearchOutlined, FolderOpenOutlined } from '@antdv-next/icons';
 import { Dialogs } from '@wailsio/runtime';
-import { CheckMods } from '&/dex/backend/services/modcheckservice';
+import { CheckMods } from '&/dex/backend/wails/modcheckservice';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 import { useDeearthStore, type ModCheckResult } from '@/stores/deearth';

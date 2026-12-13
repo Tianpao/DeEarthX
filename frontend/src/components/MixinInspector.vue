@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { message } from 'antdv-next';
 import { FileSearchOutlined } from '@antdv-next/icons';
 import { Dialogs } from '@wailsio/runtime';
-import { InspectMixins, MoveInspectedMods } from '&/dex/backend/services/modcheckservice';
+import { InspectMixins, MoveInspectedMods } from '&/dex/backend/wails/modcheckservice';
 
 interface MixinClassInspection {
     config: string;

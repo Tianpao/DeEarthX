@@ -7,30 +7,33 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as dearth$0 from "../../../../../dex/backend/dearth/models.js";
+import type * as checker$0 from "../../../../../dex/backend/checker/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as download$0 from "../../../../../dex/backend/download/models.js";
+import type * as modloader$0 from "../../../../../dex/backend/modloader/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as modpack$0 from "../../../../../dex/backend/modpack/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
-            "modcheck_progress": dearth$0.FilterProgress;
-            "pack_complete": download$0.PackCompleteEvent;
-            "pack_download_progress": download$0.PackDownloadProgressEvent;
-            "pack_error": download$0.PackErrorEvent;
-            "pack_filter_complete": download$0.PackFilterCompleteEvent;
-            "pack_filter_error": download$0.PackErrorEvent;
-            "pack_filter_progress": download$0.PackFilterProgressEvent;
-            "pack_filter_start": download$0.PackFilterStartEvent;
-            "pack_progress": download$0.PackProgressEvent;
-            "pack_start": download$0.PackStartEvent;
-            "pack_step": download$0.PackStepEvent;
-            "server_install_complete": download$0.ServerInstallCompleteEvent;
-            "server_install_error": download$0.ServerInstallErrorEvent;
-            "server_install_progress": download$0.ServerInstallProgressEvent;
-            "server_install_start": download$0.ServerInstallStartEvent;
-            "server_install_step": download$0.ServerInstallStepEvent;
+            "modcheck_progress": checker$0.FilterProgress;
+            "pack_complete": modpack$0.PackCompleteEvent;
+            "pack_download_progress": modpack$0.PackDownloadProgressEvent;
+            "pack_error": modpack$0.PackErrorEvent;
+            "pack_filter_complete": modpack$0.PackFilterCompleteEvent;
+            "pack_filter_error": modpack$0.PackErrorEvent;
+            "pack_filter_progress": modpack$0.PackFilterProgressEvent;
+            "pack_filter_start": modpack$0.PackFilterStartEvent;
+            "pack_progress": modpack$0.PackProgressEvent;
+            "pack_start": modpack$0.PackStartEvent;
+            "pack_step": modpack$0.PackStepEvent;
+            "server_install_complete": modloader$0.ServerInstallCompleteEvent;
+            "server_install_error": modloader$0.ServerInstallErrorEvent;
+            "server_install_progress": modloader$0.ServerInstallProgressEvent;
+            "server_install_start": modloader$0.ServerInstallStartEvent;
+            "server_install_step": modloader$0.ServerInstallStepEvent;
         }
     }
 }
