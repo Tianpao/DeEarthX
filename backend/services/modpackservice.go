@@ -16,15 +16,38 @@ func NewModpackService() *ModpackService {
 }
 
 type ModpackPreview struct {
-	Size     int64  `json:"size"`
-	Platform string `json:"platform"`
+	Size          int64  `json:"size"`
+	Platform      string `json:"platform"`
+	Directory     bool   `json:"directory"`
+	Name          string `json:"name"`
+	Minecraft     string `json:"minecraft"`
+	Loader        string `json:"loader"`
+	LoaderVersion string `json:"loaderVersion"`
+	Error         string `json:"error"`
 }
 
 // PreviewModpack reads display metadata without extracting the pack.
 func (s *ModpackService) PreviewModpack(path string) ModpackPreview {
 	preview := ModpackPreview{Size: -1}
+	stat, err := os.Stat(path)
+	if err != nil {
+		preview.Error = err.Error()
+		return preview
+	}
+	if stat.IsDir() {
+		preview.Directory = true
+		preview.Name = filepath.Base(filepath.Clean(path))
+		info, err := download.ReadVersionDirectory(path)
+		if err != nil {
+			preview.Error = err.Error()
+		} else {
+			preview.Minecraft, preview.Loader, preview.LoaderVersion = info.Minecraft, info.Loader, info.LoaderVersion
+		}
+		return preview
+	}
 	ext := strings.ToLower(filepath.Ext(path))
 	if ext != ".zip" && ext != ".mrpack" {
+		preview.Error = "仅支持 .zip、.mrpack 文件或单个游戏版本文件夹"
 		return preview
 	}
 	file, err := os.Open(path)

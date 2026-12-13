@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import { inject, watch, computed, ref } from 'vue';
 import { Dialogs } from '@wailsio/runtime';
-import { DownOutlined, FileZipOutlined, InboxOutlined } from '@antdv-next/icons';
+import { DownOutlined, FileZipOutlined, FolderOutlined, InboxOutlined } from '@antdv-next/icons';
 import { message } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 import { useTaskProcessor } from '@/composables/useTaskProcessor';
 import { useProgressStore } from '@/stores/progress';
 import TemplateCard from '@/components/TemplateCard.vue';
 import { PreviewModpack } from '&/dex/backend/services/modpackservice';
+import type { ModpackPreview } from '&/dex/backend/services/models';
 import curseforge from '@/assets/platforms/curseforge.svg';
 import modrinth from '@/assets/platforms/modrinth.svg';
 import mcbbs from '@/assets/platforms/mcbbs.svg';
@@ -20,7 +21,7 @@ const store = useProgressStore();
 const droppedFilePaths = inject<ReturnType<typeof import('@/composables/useDragDrop').useDragDrop>['droppedFilePaths']>('droppedFilePaths');
 const clearDroppedFile = inject<(() => void) | undefined>('clearDroppedFile');
 const { handleStartProcess } = useTaskProcessor();
-const fileName = computed(() => store.droppedFilePath?.split(/[/\\]/).pop());
+const fileName = computed(() => store.droppedFilePath?.replace(/[/\\]+$/, '').split(/[/\\]/).pop());
 const platforms: Record<string, { name: string; icon: string }> = {
     curseforge: { name: 'CurseForge', icon: curseforge },
     modrinth: { name: 'Modrinth', icon: modrinth },
@@ -30,23 +31,40 @@ const platforms: Record<string, { name: string; icon: string }> = {
 const platform = ref<{ name: string; icon: string }>();
 const platformMask = computed(() => platform.value && `url("${platform.value.icon}")`);
 const fileSize = ref('');
+const directory = ref<ModpackPreview>();
 watch(() => store.droppedFilePath, async (path, _, onCleanup) => {
     platform.value = undefined;
     fileSize.value = '';
+    directory.value = undefined;
     if (!path) return;
     let stale = false;
     onCleanup(() => { stale = true; });
     const preview = await PreviewModpack(path).catch(() => null);
     if (stale || !preview) return;
+    if (preview.directory && !preview.error) directory.value = preview;
     platform.value = platforms[preview.platform];
     if (preview.size >= 0) fileSize.value = formatFileSize(preview.size);
 }, { immediate: true });
 
-function selectFile(paths: string[]) {
+let selection = 0;
+async function selectFile(paths: string[]) {
     if (!paths[0] || store.isProcessing) return;
-    if (paths.length > 1) message.warning(t('home.only_one_file'));
-    else if (!/\.(zip|mrpack)$/i.test(paths[0])) message.warning(t('home.only_zip_mrpack'));
-    else store.setDroppedFilePath(paths[0]);
+    if (paths.length > 1) {
+        message.warning(t('home.only_one_file'));
+        return;
+    }
+    const current = ++selection;
+    try {
+        const preview = await PreviewModpack(paths[0]);
+        if (current !== selection || store.isProcessing) return;
+        if (preview.error) {
+            message.warning(preview.error);
+            return;
+        }
+        store.setDroppedFilePath(paths[0]);
+    } catch (error) {
+        if (current === selection) notifyError(t('home.select_failed'), error);
+    }
 }
 async function browse() {
     if (store.isProcessing) return;
@@ -57,7 +75,7 @@ async function browse() {
             AllowsMultipleSelection: false,
             Filters: [{ DisplayName: '.zip, .mrpack', Pattern: '*.zip;*.mrpack' }]
         });
-        if (path) selectFile([path]);
+        if (path) await selectFile([path]);
     } catch (error) {
         notifyError(t('home.select_failed'), error);
     }
@@ -76,21 +94,27 @@ watch(() => droppedFilePaths?.value ?? [], paths => {
                 <h1>{{ t('common.app_name') }}</h1>
                 <p>{{ t('home.title') }}</p>
             </header>
-            <button v-if="!fileName" class="drop-zone" data-file-drop-target :disabled="store.isProcessing" @click="browse">
+            <button v-if="!fileName" class="drop-zone" data-file-drop-target :disabled="store.isProcessing" @click="browse()">
                 <InboxOutlined class="file-icon" />
                 <span class="prompt">{{ t('home.upload_title') }}</span>
                 <span class="release">{{ t('home.release') }}</span>
                 <span class="formats format-list">
                     <span><b>.zip</b> {{ t('home.zip_platforms') }}</span>
                     <span><b>.mrpack</b> Modrinth</span>
+                    <span><FolderOutlined /> {{ t('home.version_folder') }}</span>
                 </span>
             </button>
             <div v-else class="drop-zone file-card" data-file-drop-target>
-                <span v-if="platform" class="platform-icon" aria-hidden="true" :style="{ maskImage: platformMask }"></span>
+                <FolderOutlined v-if="directory" class="file-icon" />
+                <span v-else-if="platform" class="platform-icon" aria-hidden="true" :style="{ maskImage: platformMask }"></span>
                 <FileZipOutlined v-else class="file-icon" />
                 <div class="file-info" :title="store.droppedFilePath ?? undefined">
-                    <div class="tw:truncate">{{ fileName }}</div>
-                    <span class="formats file-meta">
+                    <div class="tw:truncate">{{ directory?.name ?? fileName }}</div>
+                    <span v-if="directory" class="formats file-meta">
+                        <span>Minecraft {{ directory.minecraft }}</span>
+                        <span>{{ directory.loader }} {{ directory.loaderVersion }}</span>
+                    </span>
+                    <span v-else class="formats file-meta">
                         <span v-if="platform">{{ platform.name }}</span>
                         <span>{{ fileName.split('.').pop()?.toUpperCase() }}</span>
                         <span v-if="fileSize">{{ fileSize }}</span>
@@ -98,7 +122,7 @@ watch(() => droppedFilePaths?.value ?? [], paths => {
                 </div>
                 <span class="release">{{ t('home.release') }}</span>
                 <div class="file-actions">
-                    <a-button size="small" :disabled="store.isProcessing" @click="browse">{{ t('home.replace') }}</a-button>
+                    <a-button size="small" :disabled="store.isProcessing" @click="browse()">{{ directory ? t('home.select_archive') : t('home.replace') }}</a-button>
                     <a-button size="small" type="text" :disabled="store.isProcessing" @click="store.clearDroppedFilePath">{{ t('home.remove') }}</a-button>
                 </div>
             </div>

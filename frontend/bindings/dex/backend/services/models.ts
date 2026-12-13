@@ -4,4 +4,10 @@
 export interface ModpackPreview {
     "size": number;
     "platform": string;
+    "directory": boolean;
+    "name": string;
+    "minecraft": string;
+    "loader": string;
+    "loaderVersion": string;
+    "error": string;
 }

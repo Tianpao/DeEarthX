@@ -51,6 +51,13 @@ func (s *ModpackService) ProcessModpackFromPath(path string, mode string, templa
 		mode = ModeServer
 	}
 
+	stat, err := os.Stat(path)
+	if err != nil {
+		return "", fmt.Errorf("failed to read modpack path: %w", err)
+	}
+	if stat.IsDir() {
+		return s.start(nil, filepath.Clean(path), mode, templateID)
+	}
 	buffer, err := os.ReadFile(path)
 	if err != nil {
 		return "", fmt.Errorf("failed to read modpack file: %w", err)
@@ -74,6 +81,14 @@ func (s *ModpackService) ProcessModpack(buffer []byte, filename string, mode str
 
 // start kicks off the async pipeline goroutine and returns the install path.
 func (s *ModpackService) start(buffer []byte, filename string, mode string, templateID string) (string, error) {
+	var directoryInfo *platform.ModpackInfo
+	if buffer == nil {
+		var err error
+		directoryInfo, err = ReadVersionDirectory(filename)
+		if err != nil {
+			return "", err
+		}
+	}
 	if mode == ModeServer {
 		if _, err := utils.FindJava(utils.MinJavaMajor); err != nil {
 			return "", fmt.Errorf("未检测到本机java环境 请安装java: %w", err)
@@ -84,19 +99,24 @@ func (s *ModpackService) start(buffer []byte, filename string, mode string, temp
 	}
 	instanceName := sanitizeInstanceName(filename)
 	installPath := filepath.Join(utils.GetAppDir(), "instance", instanceName)
+	if directoryInfo != nil {
+		if err := validateDirectoryDestination(filename, installPath); err != nil {
+			return "", err
+		}
+	}
 
 	if err := os.MkdirAll(installPath, 0o755); err != nil {
 		return "", fmt.Errorf("failed to create instance directory: %w", err)
 	}
 
-	go s.runPipeline(buffer, filename, mode, instanceName, installPath, templateID)
+	go s.runPipeline(buffer, filename, mode, instanceName, installPath, templateID, directoryInfo)
 
 	return installPath, nil
 }
 
 // runPipeline is the core orchestration, executed in a goroutine.
 // Each phase emits pack_step/pack_progress events; failures emit pack_error.
-func (s *ModpackService) runPipeline(buffer []byte, filename, mode, instanceName, installPath, templateID string) {
+func (s *ModpackService) runPipeline(buffer []byte, filename, mode, instanceName, installPath, templateID string, directoryInfo *platform.ModpackInfo) {
 	startTime := time.Now()
 
 	fail := func(step string, err error) {
@@ -108,34 +128,41 @@ func (s *ModpackService) runPipeline(buffer []byte, filename, mode, instanceName
 	// --- Phase 1: Parse the modpack (extract nested mrpack, find manifest) ---
 	emitStep("解析整合包", 1)
 
-	processed, err := ExtractMrpackFromZip(buffer, filename)
-	if err != nil {
-		fail("解析整合包失败", err)
-		return
-	}
+	info := directoryInfo
+	var processed []byte
+	var zipInfo *ZipInfo
+	var plat platform.XPlatform
+	var err error
+	if info == nil {
+		processed, err = ExtractMrpackFromZip(buffer, filename)
+		if err != nil {
+			fail("解析整合包失败", err)
+			return
+		}
 
-	zipInfo, err := ProcessZipEntries(processed)
-	if err != nil {
-		fail("未找到整合包清单", err)
-		return
-	}
+		zipInfo, err = ProcessZipEntries(processed)
+		if err != nil {
+			fail("未找到整合包清单", err)
+			return
+		}
 
-	platName := platform.WhatPlatform(zipInfo.ManifestType)
-	if platName == "" {
-		fail("无法识别整合包平台", fmt.Errorf("unknown manifest: %s", zipInfo.ManifestType))
-		return
-	}
+		platName := platform.WhatPlatform(zipInfo.ManifestType)
+		if platName == "" {
+			fail("无法识别整合包平台", fmt.Errorf("unknown manifest: %s", zipInfo.ManifestType))
+			return
+		}
 
-	plat := platform.NewPlatform(platName)
-	if plat == nil {
-		fail("不支持的平台", fmt.Errorf("unsupported platform: %s", platName))
-		return
-	}
+		plat = platform.NewPlatform(platName)
+		if plat == nil {
+			fail("不支持的平台", fmt.Errorf("unsupported platform: %s", platName))
+			return
+		}
 
-	info, err := plat.GetInfo(zipInfo.ManifestData)
-	if err != nil {
-		fail("解析清单信息失败", err)
-		return
+		info, err = plat.GetInfo(zipInfo.ManifestData)
+		if err != nil {
+			fail("解析清单信息失败", err)
+			return
+		}
 	}
 
 	emitEvent("pack_start", PackStartEvent{
@@ -156,7 +183,7 @@ func (s *ModpackService) runPipeline(buffer []byte, filename, mode, instanceName
 
 	go func() {
 		defer wg.Done()
-		extractErr = UnzipOverrides(processed, instanceName, utils.GetAppDir(), func(p UnzipProgress) {
+		progress := func(p UnzipProgress) {
 			pct := 0
 			if p.Total > 0 {
 				pct = int(float64(p.Current) / float64(p.Total) * 100)
@@ -165,11 +192,19 @@ func (s *ModpackService) runPipeline(buffer []byte, filename, mode, instanceName
 				Step:     "解压 overrides",
 				Progress: pct,
 			})
-		})
+		}
+		if directoryInfo != nil {
+			extractErr = CopyVersionDirectory(filename, installPath, progress)
+		} else {
+			extractErr = UnzipOverrides(processed, instanceName, utils.GetAppDir(), progress)
+		}
 	}()
 
 	go func() {
 		defer wg.Done()
+		if directoryInfo != nil {
+			return // Local mods are copied, not resolved or downloaded from a manifest.
+		}
 		downloadErr = plat.DownloadFile(zipInfo.ManifestData, installPath, func(total, completed int, name string) {
 			emitEvent("pack_download_progress", PackDownloadProgressEvent{
 				Total:     total,

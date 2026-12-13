@@ -7,6 +7,25 @@ Congratulations on generating your Wails3 application! This README will guide yo
 - CurseForge ZIP (`manifest.json`)
 - Modrinth MRPACK (`modrinth.index.json`), including PCL ZIPs containing `modpack.mrpack`
 - MultiMC / Prism Launcher exported ZIP (`mmc-pack.json`, format version 1)
+- Single game version folder, dropped on the home page (drag and drop only;
+  the file picker accepts archives only)
+
+Folder imports read only `<folder>/<folder>.json`: `patches[].id == "game"`
+provides the Minecraft version, and `forge`, `fabric` or `neoforge` provides the
+loader version. No `inheritsFrom`, `mmc-pack.json`, launcher-specific parser or
+version guessing from folder names is used for this import type. The home page
+shows a folder icon, instance name and both versions before starting.
+
+Game files (including `mods/` and `config/`) are copied directly using the existing
+client-file blacklist. The same-named version JSON/JAR and `.hmcl/` are skipped;
+mod JARs are retained. Source files are never changed, links are skipped, existing
+output files are preserved, and overlapping source/output directories are rejected.
+The copied instance then uses the existing mod filtering and loader/template
+installation pipeline. Archive imports remain available.
+
+To validate the three local sample folders without installing loaders or changing
+the source, set `DEEARTHX_TEST_VERSIONS` to `D:\mc\.minecraft\versions` and run
+`go test ./backend/download -run TestRealVersionDirectories -v -count=1`.
 
 MultiMC / Prism imports support Forge, NeoForge and Fabric. The manifest may be
 at the archive root or inside a single instance directory; game files must be
