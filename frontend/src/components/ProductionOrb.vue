@@ -9,8 +9,8 @@ const { store, done, failed, title, percent, progressLabel } = useProductionProg
 
 <template>
     <Transition name="orb">
-        <button v-if="store.showSteps && route.path === '/'" :key="store.startTime" class="production-orb"
-            :class="{ done, failed }"
+        <button v-if="store.showSteps && !done && route.path === '/'" :key="store.startTime" class="production-orb"
+            :class="{ failed }"
             :aria-label="`${title}，${progressLabel}，查看详细进度`" @click="router.push('/production')">
             <svg class="orb-ring" viewBox="0 0 76 76" aria-hidden="true">
                 <circle class="ring-track" cx="38" cy="38" r="36.5" />
