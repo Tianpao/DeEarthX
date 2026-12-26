@@ -37,6 +37,10 @@ export function FetchServerVersions(project: string): $CancellablePromise<string
     return $Call.ByID(2714458401, project);
 }
 
+export function OpenInstallFolder(path: string): $CancellablePromise<void> {
+    return $Call.ByID(75888060, path);
+}
+
 export function StartInstall(loader: string, minecraft: string, version: string, auto: boolean): $CancellablePromise<string> {
     return $Call.ByID(3231370658, loader, minecraft, version, auto);
 }

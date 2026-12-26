@@ -22,15 +22,12 @@ func RegisterFileDropHandler(app *application.App, win *application.WebviewWindo
 }
 
 func revealFolder(path string) {
-	app := application.Get()
-	if app == nil {
-		return
-	}
-	if err := app.Env.OpenFileManager(path, false); err != nil {
+	if err := openFolder(path); err != nil {
 		slog.Warn("failed to open file manager", "path", path, "error", err)
 	}
 }
-func openTemplateFolder(target string) error {
+
+func openFolder(target string) error {
 	app := application.Get()
 	if app == nil {
 		return fmt.Errorf("application not initialised")

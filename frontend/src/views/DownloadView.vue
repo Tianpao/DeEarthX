@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CloudDownloadOutlined } from '@antdv-next/icons';
+import { CloudDownloadOutlined, FolderOpenOutlined } from '@antdv-next/icons';
 import { useI18n } from 'vue-i18n';
 import { useDownload } from '@/composables/useDownload';
 import ErrorDetails from '@/components/ErrorDetails.vue';
@@ -15,7 +15,7 @@ const {
   serverInstallProgress, serverInstallInfo,
   handleMcVersionChange, fetchLoaderVersions, canInstall,
   getForgeBadge,
-  startInstall, resetState
+  startInstall, openInstallFolder, resetState
 } = useDownload();
 
 const loaderLabels: Record<string, string> = {
@@ -174,6 +174,12 @@ const loaderLabels: Record<string, string> = {
                 <span v-if="serverInstallInfo.duration" class="tw:ml-2 tw:text-xs">
                   ({{ t('download.install_duration') }}: {{ (serverInstallInfo.duration / 1000).toFixed(2) }}s)
                 </span>
+              </template>
+              <template v-if="installPath" #action>
+                <a-button size="small" @click="openInstallFolder">
+                  <template #icon><FolderOpenOutlined /></template>
+                  {{ t('download.open_folder') }}
+                </a-button>
               </template>
             </a-alert>
             <div v-if="installPath" class="tw:mt-3 tw:break-all tw:text-xs tw:text-slate-500">

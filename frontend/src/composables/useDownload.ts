@@ -2,7 +2,7 @@ import { onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 import { useDownloadStore } from '@/stores/download';
-import { errorText } from '@/composables/useErrorHandler';
+import { errorText, notifyError } from '@/composables/useErrorHandler';
 import { Events } from '@wailsio/runtime';
 import * as DownloadService from '&/dex/backend/wails/downloadservice';
 import {
@@ -43,6 +43,15 @@ export function useDownload() {
     });
   }
 
+  async function openInstallFolder() {
+    if (!installPath.value) return;
+    try {
+      await DownloadService.OpenInstallFolder(installPath.value);
+    } catch (error) {
+      notifyError(t('download.open_folder_failed'), error);
+    }
+  }
+
   function resetState() {
     store.resetState();
   }
@@ -68,7 +77,7 @@ export function useDownload() {
     fetchLoaderVersions: store.fetchLoaderVersions,
     getForgeBadge: store.getForgeBadge,
     canInstall,
-    startInstall, resetState
+    startInstall, openInstallFolder, resetState
   };
 }
 

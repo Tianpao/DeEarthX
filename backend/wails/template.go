@@ -18,5 +18,5 @@ func (s *TemplateService) UpdateTemplate(id, name, version, description, author 
 }
 func (s *TemplateService) DeleteTemplate(id string) error { return s.backend.DeleteTemplate(id) }
 func (s *TemplateService) OpenTemplateFolder(id string) error {
-	return openTemplateFolder(s.backend.FolderPath(id))
+	return openFolder(s.backend.FolderPath(id))
 }

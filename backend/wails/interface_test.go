@@ -15,7 +15,7 @@ func TestFrontendMethodWhitelist(t *testing.T) {
 		methods []string
 	}{
 		{&ConfigService{}, []string{"GetConfig", "GetConfigValue", "HasJava", "LoadConfig", "SaveConfig", "UpdateConfig"}},
-		{&DownloadService{}, []string{"FetchFabricVersions", "FetchForgePromos", "FetchForgeVersions", "FetchMcVersions", "FetchNeoForgeVersions", "FetchServerBuilds", "FetchServerVersions", "StartInstall"}},
+		{&DownloadService{}, []string{"FetchFabricVersions", "FetchForgePromos", "FetchForgeVersions", "FetchMcVersions", "FetchNeoForgeVersions", "FetchServerBuilds", "FetchServerVersions", "OpenInstallFolder", "StartInstall"}},
 		{&ModCheckService{}, []string{"CheckMods", "InspectMixins", "MoveInspectedMods"}},
 		{&ModpackService{}, []string{"PreviewModpack", "ProcessModpack", "ProcessModpackFromPath"}},
 		{&TemplateService{}, []string{"CreateTemplate", "DeleteTemplate", "GetTemplates", "OpenTemplateFolder", "UpdateTemplate"}},

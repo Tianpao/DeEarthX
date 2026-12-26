@@ -331,6 +331,8 @@
     "version_fetch_failed": "Could not fetch versions",
     "start_download": "Download Server JAR",
     "download_completed": "Download complete!",
+    "open_folder": "Open Folder",
+    "open_folder_failed": "Failed to open folder",
     "download_failed": "Download failed",
     "step2_desc": "Select the server loader type",
     "step3_title": "Loader Version",

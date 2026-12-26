@@ -327,6 +327,8 @@
     "version_fetch_failed": "無法取得版本清單",
     "start_download": "下載伺服器 JAR",
     "download_completed": "下載完成！",
+    "open_folder": "開啟資料夾",
+    "open_folder_failed": "開啟資料夾失敗",
     "download_failed": "下載失敗",
     "step2_desc": "選擇伺服器載入器類型",
     "step3_title": "載入器版本",

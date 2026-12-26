@@ -1,8 +1,13 @@
 package wails
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
+
 	"dex/backend/modloader"
 	"dex/backend/modloader/platform"
+	"dex/backend/utils"
 )
 
 type DownloadService struct{ versions *platform.Versions }
@@ -36,4 +41,19 @@ func (s *DownloadService) StartInstall(loader, minecraft, version string, auto b
 	options := installOptions()
 	options.Versions = s.versions
 	return modloader.StartInstall(loader, minecraft, version, auto, options)
+}
+
+func (s *DownloadService) OpenInstallFolder(path string) error {
+	name := filepath.Base(path)
+	if !filepath.IsLocal(name) || path != filepath.Join(utils.GetAppDir(), "instance", name) {
+		return fmt.Errorf("invalid install directory")
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("not an install directory: %s", path)
+	}
+	return openFolder(path)
 }

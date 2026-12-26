@@ -332,6 +332,8 @@
     "version_fetch_failed": "获取版本列表失败",
     "start_download": "下载服务端 JAR",
     "download_completed": "下载完成！",
+    "open_folder": "打开文件夹",
+    "open_folder_failed": "打开文件夹失败",
     "download_failed": "下载失败",
     "step3_title": "加载器版本",
     "step3_desc": "选择可用的加载器版本",
