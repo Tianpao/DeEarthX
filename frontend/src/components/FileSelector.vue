@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { InboxOutlined, CloseCircleOutlined } from '@antdv-next/icons';
-import { Dialogs } from '@wailsio/runtime';
+import { openFile } from '@/utils/dialogs';
 import { computed } from 'vue';
 
 interface FileItem {
@@ -42,7 +42,7 @@ async function handleUploadClick() {
     if (props.disabled) return;
 
     try {
-        const selected = await Dialogs.OpenFile({
+        const selected = await openFile({
             CanChooseFiles: true,
             CanChooseDirectories: false,
             AllowsMultipleSelection: props.multiple,

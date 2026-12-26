@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { inject, watch, computed, ref } from 'vue';
-import { Dialogs } from '@wailsio/runtime';
+import { openFile } from '@/utils/dialogs';
 import { DownOutlined, FileZipOutlined, FolderOutlined, InboxOutlined } from '@antdv-next/icons';
 import { message } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
@@ -69,7 +69,7 @@ async function selectFile(paths: string[]) {
 async function browse() {
     if (store.isProcessing) return;
     try {
-        const path = await Dialogs.OpenFile({
+        const path = await openFile({
             CanChooseFiles: true,
             CanChooseDirectories: false,
             AllowsMultipleSelection: false,

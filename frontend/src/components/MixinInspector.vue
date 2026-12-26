@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { message } from 'antdv-next';
 import { FileSearchOutlined } from '@antdv-next/icons';
-import { Dialogs } from '@wailsio/runtime';
+import { openFile } from '@/utils/dialogs';
 import { InspectMixins, MoveInspectedMods } from '&/dex/backend/wails/modcheckservice';
 
 interface MixinClassInspection {
@@ -100,7 +100,7 @@ async function inspectMixins() {
     emit('busy', true);
     let folder = '';
     try {
-        folder = await Dialogs.OpenFile({
+        folder = await openFile({
             CanChooseDirectories: true,
             CanChooseFiles: false,
             AllowsMultipleSelection: false,

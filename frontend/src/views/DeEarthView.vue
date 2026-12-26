@@ -2,7 +2,7 @@
 import { onMounted } from 'vue';
 import { message } from 'antdv-next';
 import { FileSearchOutlined, FolderOpenOutlined } from '@antdv-next/icons';
-import { Dialogs } from '@wailsio/runtime';
+import { openFile } from '@/utils/dialogs';
 import { CheckMods } from '&/dex/backend/wails/modcheckservice';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
@@ -29,7 +29,7 @@ onMounted(() => {
 async function selectFolder() {
     if (checking.value) return;
     try {
-        const selected = await Dialogs.OpenFile({
+        const selected = await openFile({
             CanChooseDirectories: true,
             CanChooseFiles: false,
             AllowsMultipleSelection: false,
