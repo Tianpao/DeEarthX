@@ -147,9 +147,8 @@ const loaderLabels: Record<string, string> = {
               </label>
             </a-radio-group>
 
-            <div class="download-actions">
+            <div v-if="!installing && !installCompleted" class="download-actions">
               <a-button
-                v-if="!installing && !installCompleted"
                 type="primary"
                 size="large"
                 :disabled="!canInstall"
@@ -157,12 +156,6 @@ const loaderLabels: Record<string, string> = {
               >
                 <template #icon><CloudDownloadOutlined /></template>
                 {{ t(directDownload ? 'download.start_download' : 'download.start_install') }}
-              </a-button>
-              <a-button
-                v-if="installCompleted"
-                @click="resetState"
-              >
-                {{ t('download.reset') }}
               </a-button>
             </div>
           </div>
@@ -175,11 +168,14 @@ const loaderLabels: Record<string, string> = {
                   ({{ t('download.install_duration') }}: {{ (serverInstallInfo.duration / 1000).toFixed(2) }}s)
                 </span>
               </template>
-              <template v-if="installPath" #action>
-                <a-button size="small" @click="openInstallFolder">
-                  <template #icon><FolderOpenOutlined /></template>
-                  {{ t('download.open_folder') }}
-                </a-button>
+              <template #action>
+                <div class="tw:flex tw:flex-wrap tw:justify-end tw:gap-2">
+                  <a-button v-if="installPath" size="small" @click="openInstallFolder">
+                    <template #icon><FolderOpenOutlined /></template>
+                    {{ t('download.open_folder') }}
+                  </a-button>
+                  <a-button size="small" @click="resetState">{{ t('download.reset') }}</a-button>
+                </div>
               </template>
             </a-alert>
             <div v-if="installPath" class="tw:mt-3 tw:break-all tw:text-xs tw:text-slate-500">

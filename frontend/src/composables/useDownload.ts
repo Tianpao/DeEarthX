@@ -44,9 +44,15 @@ export function useDownload() {
   }
 
   async function openInstallFolder() {
-    if (!installPath.value) return;
+    if (!installCompleted.value || !installPath.value) return;
+    const completedTask = serverInstallInfo.value;
     try {
       await DownloadService.OpenInstallFolder(installPath.value);
+      setTimeout(() => {
+        if (installCompleted.value && serverInstallInfo.value === completedTask) {
+          store.resetState();
+        }
+      }, 3000);
     } catch (error) {
       notifyError(t('download.open_folder_failed'), error);
     }
